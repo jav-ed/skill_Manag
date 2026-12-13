@@ -127,3 +127,18 @@ fn a_project_outside_git_has_no_git_findings() {
         .success()
         .stdout(contains("git-tracks").not());
 }
+
+#[test]
+fn a_skill_the_vault_does_not_have_is_left_to_git_like_a_local_one() {
+    let world = world("skills = [\"tmux\"]\n");
+    world.project_file("fresh/.agents/skills/theirs/SKILL.md", "theirs");
+    git(&world, &["init", "-q"]);
+    std::fs::write(world.root().join("fresh/.gitignore"), ".agents/skills/*\n").unwrap();
+    git(&world, &["add", "-A"]);
+    git(&world, &["add", "-f", ".agents/skills/theirs"]);
+    git(&world, &["commit", "-qm", "tracks theirs"]);
+    check(&world)
+        .assert()
+        .success()
+        .stdout(contains("git-tracks").not());
+}

@@ -12,6 +12,7 @@ fn world(list: &str) -> World {
     let world = World::standard();
     world
         .vault_file("web/seo/SKILL.md", "seo v1")
+        .vault_file("other/extra-one/SKILL.md", "extra v1")
         .vault_config_with(&["coding", "tmux"], CONFIG)
         .commit_vault();
     world.project_file(&format!("fresh/{LIST}"), list);
@@ -56,16 +57,62 @@ fn a_skill_the_list_needs_and_the_project_lacks_is_missing() {
 }
 
 #[test]
-fn an_installed_skill_that_the_list_does_not_name_is_extra() {
+fn a_vault_skill_that_is_installed_and_not_in_the_list_is_extra_and_the_remove_command_is_printed()
+{
     let world = world("skills = [\"seo\"]\n");
     install(&world);
-    world.project_file("fresh/.agents/skills/old-one/SKILL.md", "old");
+    world.project_file("fresh/.agents/skills/extra-one/SKILL.md", "x");
+    let project = world.root().join("fresh");
     check(&world)
         .assert()
         .code(1)
         .stdout(contains("extra"))
-        .stdout(contains("old-one"))
-        .stdout(contains("1 problem in the skill list"));
+        .stdout(contains("extra-one"))
+        .stdout(contains("1 problem in the skill list"))
+        // The command always names the project: without it `remove` would take the skill out of every project.
+        .stdout(contains(format!(
+            "skillmirror remove extra-one --project {}",
+            project.display()
+        )));
+}
+
+#[test]
+fn a_skill_the_vault_does_not_have_is_not_the_lists_business() {
+    let world = world("skills = [\"seo\"]\n");
+    install(&world);
+    world.project_file("fresh/.agents/skills/old-one/SKILL.md", "old");
+    world.project_file("fresh/.agents/skills/extra-one/SKILL.md", "x");
+    // Only the vault's skill is named: the foreign one is neither reported nor put into the command.
+    let out = check(&world).assert().code(1);
+    let text = String::from_utf8_lossy(&out.get_output().stdout).to_string();
+    assert!(text.contains("extra-one"), "{text}");
+    assert!(!text.contains("old-one"), "{text}");
+    fs_err::remove_dir_all(world.root().join("fresh/.agents/skills/extra-one")).unwrap();
+    check(&world).assert().success();
+}
+
+#[test]
+fn json_carries_the_commands_that_fix_a_project() {
+    let world = world("skills = [\"seo\"]\n");
+    world.project_file("fresh/.agents/skills/extra-one/SKILL.md", "x");
+    let mut cmd = check(&world);
+    cmd.arg("--json");
+    let doc = json_of(&mut cmd);
+    let fix: Vec<&str> = doc["fix"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert_eq!(fix.len(), 2, "{fix:?}");
+    assert!(
+        fix[0].starts_with("skillmirror install --project "),
+        "{fix:?}"
+    );
+    assert!(
+        fix[1].starts_with("skillmirror remove extra-one --project "),
+        "{fix:?}"
+    );
 }
 
 #[test]

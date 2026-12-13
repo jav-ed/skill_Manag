@@ -1,12 +1,13 @@
-//! `remove` (also `remove`): remove one skill folder from one project or from every project that has it, and
-//! its name from the skill list of each project that has one, in the same backup run.
+//! `remove`: remove skill folders from one project or from every project that has them, and their names from
+//! the skill list of each project that has one, in the same backup run.
 
 use std::path::PathBuf;
 
 use skillmirror_core::backup::RunKind;
 use skillmirror_core::config::Settings;
 use skillmirror_core::events::ignore_events;
-use skillmirror_core::ops::{self, ProjectRemoval, RemoveError};
+use skillmirror_core::manifest;
+use skillmirror_core::ops::{self, ProjectRemoval, RemoveError, Workspace};
 use skillmirror_core::scan::Target;
 
 use crate::args::{Cli, RemoveArgs};
@@ -23,22 +24,26 @@ use crate::report::CliError;
 struct Found {
     targets: Vec<Target>,
     list_only: Vec<PathBuf>,
+    /// Names that no project has installed (the scan of the whole root only).
+    missing: Vec<String>,
 }
 
 pub(in crate::commands) fn run(cli: &Cli, args: &RemoveArgs) -> Result<Exit, CliError> {
     let settings = load_settings(cli)?;
     let rel = settings.manifest_path();
     let found = find_targets(&settings, args)?;
+    if !args.json {
+        for name in &found.missing {
+            output::line(&format!("{name} not found in any project."));
+        }
+    }
     if found.targets.is_empty() && found.list_only.is_empty() {
-        let message = format!("{} not found in any project.", args.name);
         if args.json {
             output::line(&RemoveJson::new(args.dry_run, &[]).render()?);
-        } else {
-            output::line(&message);
         }
         return Ok(Exit::Clean);
     }
-    let (edits, unnamed) = list_edits(&rel, &found, &args.name)?;
+    let (edits, unnamed) = list_edits(&rel, &found, &args.names)?;
     let planned: Vec<ListRow> = edits.iter().map(|(_, e)| e.planned.clone()).collect();
     if !args.dry_run && !args.yes && !confirm(&found.targets, &edits, args)? {
         output::line("Cancelled, nothing was removed.");
@@ -84,11 +89,14 @@ pub(in crate::commands) fn run(cli: &Cli, args: &RemoveArgs) -> Result<Exit, Cli
             output::print(&render_list(row));
         }
         for project in &unnamed {
-            output::line(&format!(
-                "  {} is not named in the skill list of {}: a group, a profile or the mandatory skills may still ask for it (`skillmirror check` tells).",
-                args.name,
-                project.display()
-            ));
+            let asked = still_asked_for(&settings, &rel, project, &args.names)?;
+            if !asked.is_empty() {
+                output::line(&format!(
+                    "  {} still asked for in {} by a group, a profile or the mandatory skills: `skillmirror check` will say it is missing, and `skillmirror install` brings it back.",
+                    asked.join(", "),
+                    project.display()
+                ));
+            }
         }
     }
     backup::announce(&finished, args.json);
@@ -107,13 +115,16 @@ type Edits = Vec<(PathBuf, ListEdit)>;
 fn list_edits(
     rel: &std::path::Path,
     found: &Found,
-    name: &str,
+    names: &[String],
 ) -> Result<(Edits, Vec<PathBuf>), CliError> {
     let mut projects: Vec<PathBuf> = found.targets.iter().map(|t| t.project.clone()).collect();
     projects.extend(found.list_only.iter().cloned());
+    // A project that loses several skills gets one edit, so its list is written once.
+    projects.sort();
+    projects.dedup();
     let (mut edits, mut unnamed) = (Vec::new(), Vec::new());
     for project in projects {
-        match ListEdit::for_remove(rel, &project, name)? {
+        match ListEdit::for_remove(rel, &project, names)? {
             (Some(edit), _) => edits.push((project, edit)),
             (None, true) => unnamed.push(project),
             (None, false) => {}
@@ -122,35 +133,74 @@ fn list_edits(
     Ok((edits, unnamed))
 }
 
+/// The names a project's list does not name but that a group, a profile or the mandatory skills still need.
+fn still_asked_for(
+    settings: &Settings,
+    rel: &std::path::Path,
+    project: &std::path::Path,
+    names: &[String],
+) -> Result<Vec<String>, CliError> {
+    let Some(list) = manifest::load(project, rel)? else {
+        return Ok(Vec::new());
+    };
+    let workspace = Workspace::open(settings.clone())?;
+    let wanted = ops::resolve_list(&workspace, &list).skills;
+    Ok(names
+        .iter()
+        .filter(|n| wanted.contains(*n))
+        .cloned()
+        .collect())
+}
+
 fn find_targets(settings: &Settings, args: &RemoveArgs) -> Result<Found, CliError> {
     if let Some(project) = &args.project {
-        let project = std::path::absolute(project)?;
-        return match ops::target_in_project(&project, &args.name) {
-            Ok(target) => Ok(Found {
-                targets: vec![target],
-                list_only: Vec::new(),
-            }),
-            // Not installed here, but the list may still name it: then only the list is cleaned.
-            Err(RemoveError::NotInstalled { path }) => {
-                match ListEdit::for_remove(&settings.manifest_path(), &project, &args.name)? {
-                    (Some(_), _) => Ok(Found {
-                        targets: Vec::new(),
-                        list_only: vec![project],
-                    }),
-                    (None, _) => Err(RemoveError::NotInstalled { path }.into()),
-                }
-            }
-            Err(other) => Err(other.into()),
-        };
+        return in_project(settings, &std::path::absolute(project)?, &args.names);
     }
     let report = scan_root(settings, args.json)?;
-    let set = ops::targets_named(&report, &args.name)?;
-    warn_unreadable(&report.issues);
-    warn_unreadable(&set.issues);
-    Ok(Found {
-        targets: set.targets,
+    let mut found = Found {
+        targets: Vec::new(),
         list_only: Vec::new(),
-    })
+        missing: Vec::new(),
+    };
+    for name in &args.names {
+        let set = ops::targets_named(&report, name)?;
+        warn_unreadable(&set.issues);
+        if set.targets.is_empty() {
+            found.missing.push(name.clone());
+        }
+        found.targets.extend(set.targets);
+    }
+    warn_unreadable(&report.issues);
+    Ok(found)
+}
+
+/// Every name must be installed in the project, or at least be named by its list; one that is neither stops the
+/// command before anything is removed.
+fn in_project(
+    settings: &Settings,
+    project: &std::path::Path,
+    names: &[String],
+) -> Result<Found, CliError> {
+    let mut found = Found {
+        targets: Vec::new(),
+        list_only: Vec::new(),
+        missing: Vec::new(),
+    };
+    for name in names {
+        match ops::target_in_project(project, name) {
+            Ok(target) => found.targets.push(target),
+            // Not installed here, but the list may still name it: then only the list is cleaned.
+            Err(RemoveError::NotInstalled { path }) => {
+                let own = [name.clone()];
+                match ListEdit::for_remove(&settings.manifest_path(), project, &own)? {
+                    (Some(_), _) => found.list_only.push(project.to_path_buf()),
+                    (None, _) => return Err(RemoveError::NotInstalled { path }.into()),
+                }
+            }
+            Err(other) => return Err(other.into()),
+        }
+    }
+    Ok(found)
 }
 
 fn confirm(
@@ -174,7 +224,7 @@ fn confirm(
     };
     let question = format!(
         "Remove {} from {} project(s){lists}?",
-        args.name,
+        args.names.join(", "),
         targets.len().max(edits.len())
     );
     Ok(output::confirm(&question)?)

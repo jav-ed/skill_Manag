@@ -60,9 +60,17 @@ seal() {
   git -C "$1" add -A
   git -C "$1" commit -q -m "${2:-init}"
 }
+# new_project NAME [LOCAL...]: a git repository the way a project is kept: the installed skills are ignored (the skills
+# only this project has, named in LOCAL, are re-included), and skillmirror.toml lists what the project needs
 new_project() {
-  mkdir -p "$root/$1"
-  git -C "$root/$1" init -q -b main
+  local name="$1"; shift
+  mkdir -p "$root/$name"
+  git -C "$root/$name" init -q -b main
+  { printf '.agents/skills/*\n.claude/\n'; for l in "$@"; do printf '!.agents/skills/%s/\n' "$l"; done; } >"$root/$name/.gitignore"
+}
+# write_list PROJECT SKILLS LOCAL: the skill list, SKILLS and LOCAL as TOML arrays (the vault's mandatory skills are not listed)
+write_list() {
+  printf 'profiles = []\ngroups = []\nskills = %s\nlocal = %s\n' "$2" "$3" >"$root/$1/skillmirror.toml"
 }
 
 # ---- first-run: three projects that each carry their own copy of coding --------------------------------
@@ -70,6 +78,7 @@ if [ "$stage" = first-run ]; then
   for p in atlas-api docs-site infra; do
     new_project "$p"
     put_skill "$root/$p" coding "$files/older/coding_v1"
+    write_list "$p" '["coding"]' '[]'
     seal "$root/$p"
   done
 fi
@@ -97,6 +106,7 @@ if [ "$stage" = lab ]; then
 
   # atlas-api: everything current, the .claude link in place
   new_project atlas-api
+  write_list atlas-api '[]' '[]'
   for s in coding doc-start file-tree-optimization; do put_skill "$root/atlas-api" "$s" "$files/vault/$s"; done
   mkdir -p "$root/atlas-api/.claude"
   ln -s ../.agents/skills "$root/atlas-api/.claude/skills"
@@ -104,28 +114,32 @@ if [ "$stage" = lab ]; then
   put_skill "$root/atlas-api/testdata/sample" coding "$files/older/coding_v1"
 
   # docs-site: coding is the version before the newest (behind), a skill only this project has, one mandatory skill missing
-  new_project docs-site
+  new_project docs-site custom
   put_skill "$root/docs-site" coding "$files/older/coding_v2"
   put_skill "$root/docs-site" astro "$files/vault/Web_Skills/astro"
   put_skill "$root/docs-site" custom "$files/local/custom"
   put_skill "$root/docs-site" doc-start "$files/vault/doc-start"
+  write_list docs-site '["astro"]' '["custom"]'
 
   # infra: coding edited here (a line the vault never had), a skill only this project has
-  new_project infra
+  new_project infra runbooks
   for s in coding doc-start file-tree-optimization; do put_skill "$root/infra" "$s" "$files/vault/$s"; done
   printf -- '- Prefer small functions.\n' >>"$root/infra/.agents/skills/coding/SKILL.md"
   put_skill "$root/infra" runbooks "$files/local/runbooks"
+  write_list infra '[]' '["runbooks"]'
 
   # lumen-app: all current, an AGENTS.md block written from the first text (it falls behind below)
   new_project lumen-app
   for s in coding doc-start file-tree-optimization; do put_skill "$root/lumen-app" "$s" "$files/vault/$s"; done
   put_skill "$root/lumen-app" astro "$files/vault/Web_Skills/astro"
+  write_list lumen-app '["astro"]' '[]'
   "$bin" agents add --project "$root/lumen-app" --yes >/dev/null
 
   # orbit: an empty skills folder and an AGENTS.md of its own, without a block
   new_project orbit
   mkdir -p "$root/orbit/.agents/skills"
   cp "$files/local/orbit_AGENTS.md" "$root/orbit/AGENTS.md"
+  write_list orbit '[]' '[]'
 
   # the rules grow by one (lumen-app is now behind); atlas-api gets the new text, infra gets it and then an edit inside the block
   cp "$files/vault/project-files/AGENTS.md" "$vault/project-files/AGENTS.md"

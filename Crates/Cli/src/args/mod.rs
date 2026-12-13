@@ -30,7 +30,8 @@ pub(crate) use settings::{
     version,
     about = "Mirror agent skills from one vault into every project that uses them",
     long_about = "skillmirror copies skill folders from a git-tracked vault into every project's .agents/skills/ \
-                  directory. Files are copied, never symlinked, so projects stay git-tracked and work over SSH.\n\n\
+                  directory. Files are copied, never symlinked, so they work over SSH. A project tracks a short list of the skills \
+                  it needs, and `skillmirror install` makes them from the vault.\n\n\
                   The vault comes from --vault, SKILLMIRROR_VAULT or the pointer file in ~/.config/skillmirror. \
                   The scan root comes from --root, SKILLMIRROR_ROOT or `root:` in <vault>/config.yaml."
 )]
@@ -55,7 +56,7 @@ pub(crate) enum Command {
     Push(ApplyArgs),
     /// List every installed skill
     List(ListArgs),
-    /// Remove one skill from projects, and its name from the skill list of a project that has one
+    /// Remove skills from projects, and their names from the skill list of a project that has one
     Remove(RemoveArgs),
     /// Link the agent folders named in the vault config (`targets:`) to .agents/skills in every project
     Bridge(BridgeArgs),
@@ -222,8 +223,9 @@ pub(crate) struct DoctorArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct RemoveArgs {
-    /// Name of the skill folder to remove
-    pub(crate) name: String,
+    /// Names of the skill folders to remove
+    #[arg(required = true, value_name = "NAME")]
+    pub(crate) names: Vec<String>,
     /// Remove it from this one project instead of scanning the root
     #[arg(long, value_name = "DIR")]
     pub(crate) project: Option<PathBuf>,

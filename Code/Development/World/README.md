@@ -12,6 +12,8 @@ Without `just`: `Code/Development/World/enter_World.sh [lab|first-run]` (the `sk
 
 ## What is in the lab
 
+Every project is kept the way a project is: `.agents/skills/*` and `.claude/skills` are ignored, `skillmirror.toml` lists the skills the project needs, and a skill only that project has is re-included in `.gitignore` and named under `local`.
+
 The vault `~/skills` is a git repository with three commits, so a project can hold an older version of a skill. It holds `coding` (with a `references/` folder), `doc-start` (a small stand-in whose `Code/bootstrap.sh` is the scaffold `init` runs), `file-tree-optimization`, the group `Web_Skills` with `astro` and the nested group `seo/schema`, the folder `project-files` with the text of `AGENTS.md`, and a `config.yaml` with mandatory skills, `targets: [claude]`, `exclude_dirs: [testdata]` and a profile.
 
 | Project | What it stands for | What the tool must say |

@@ -37,14 +37,14 @@ impl ListEdit {
         Ok(ops::ListEdit::for_add(project, &rel, selection)?.map(Self::of))
     }
 
-    /// The name `remove` takes out of the list of `project`: the edit (none when the project has no list or its
-    /// list does not name the skill) and whether the project has a list at all.
+    /// The names `remove` takes out of the list of `project`: the edit (none when the project has no list or its
+    /// list names none of them) and whether the project has a list at all.
     pub(in crate::commands) fn for_remove(
         rel: &Path,
         project: &Path,
-        name: &str,
+        names: &[String],
     ) -> Result<(Option<Self>, bool), CliError> {
-        let (edit, has_list) = ops::ListEdit::for_remove(project, rel, &[name.to_string()])?;
+        let (edit, has_list) = ops::ListEdit::for_remove(project, rel, names)?;
         let edit = edit.map(|edit| {
             let mut this = Self::of(edit);
             this.planned = this.planned.in_project(project.display().to_string());

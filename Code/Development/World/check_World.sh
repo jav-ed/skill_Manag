@@ -55,10 +55,15 @@ step "status --json: counts" 1 in_world "$L" "$SM" status --json
 want "projects" summary.projects 5; want "in sync" summary.in_sync 1; want "drift" summary.drift 4
 want "outdated" summary.outdated_skills 2; want "mandatory missing" summary.missing_mandatory 4
 want "bridges missing" summary.missing_bridges 4; want "not in the vault" summary.not_in_vault 2
+want "problems in the skill lists" summary.list_problems 4
 step "status: what differs, per project" 1 in_world "$L" "$SM" status
 has "outdated (1 file added, 1 file changed)"; has "outdated (1 file changed)"; has "mandatory, not installed"
 has "not in the vault, sync leaves it alone"; has "bridge to .agents/skills not made"
 step "status: the healthy project" 0 in_world "$L" "$SM" status --project "$R/atlas-api"; has "1 project: 1 in sync"
+
+step "the skill list: infra agrees with its folder" 0 in_world "$L" "$SM" check --project "$R/infra"; has "the skill list is complete"
+step "the skill list: orbit lists skills it does not have" 1 in_world "$L" "$SM" check --project "$R/orbit"; has "missing"
+if [ "$(git -C "$R/infra" ls-files .agents/skills)" = ".agents/skills/runbooks/SKILL.md" ]; then ok "  git tracks only the skill of its own"; else bad "  git tracks more than the local skill"; fi
 
 step "changes: docs-site is behind and has a new skill" 0 in_world "$L" bash -c "cd '$R/docs-site' && '$SM' changes"
 has "0 edited, 1 behind, 1 new, 2 same"
