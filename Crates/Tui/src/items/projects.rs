@@ -1,4 +1,4 @@
-//! The data of the pane of the sync, push and delete pages: for the skill under the cursor, its projects.
+//! The data of the pane of the sync, push and remove pages: for the skill under the cursor, its projects.
 
 use std::path::Path;
 
@@ -97,7 +97,7 @@ pub(crate) struct ProjectPane {
     pub(crate) summary: String,
     /// In pane order: by kind, then by path.
     pub(crate) rows: Vec<ProjectRow>,
-    /// Whether the three views exist; a delete only lists the projects.
+    /// Whether the three views exist; a remove only lists the projects.
     pub(crate) views: bool,
 }
 
@@ -177,8 +177,8 @@ pub(crate) fn change_pane(skill: &str, states: &[&TargetState], root: &Path) -> 
     }
 }
 
-/// The pane of a delete row: every project the skill would be removed from.
-pub(crate) fn delete_pane(skill: &str, installed: &[&Installed], root: &Path) -> ProjectPane {
+/// The pane of a remove row: every project the skill would be removed from.
+pub(crate) fn remove_pane(skill: &str, installed: &[&Installed], root: &Path) -> ProjectPane {
     let mut rows: Vec<ProjectRow> = installed
         .iter()
         .map(|row| {

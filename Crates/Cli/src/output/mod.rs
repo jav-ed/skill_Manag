@@ -11,11 +11,13 @@ mod config;
 mod human;
 mod inspect;
 mod json;
+mod list;
 mod lossy;
 mod progress;
 mod setup;
 mod style;
 mod view;
+mod voice;
 
 use std::io::{BufRead, IsTerminal, Write};
 
@@ -37,17 +39,19 @@ pub(crate) use backup::{
 pub(crate) use bridge::{BridgeJson, BridgeRow, BridgeStatus, render_bridge_notes, render_bridges};
 pub(crate) use config::{ConfigJson, MandatoryJson, render_config, render_mandatory};
 pub(crate) use human::{
-    render_delete, render_installed, render_rows, render_summary, render_vault,
+    render_installed, render_remove, render_rows, render_summary, render_vault,
 };
 pub(crate) use inspect::changes::{ChangesJson, Origin, render_changes};
 pub(crate) use inspect::diff::{DiffJson, render_diff};
 pub(crate) use inspect::doctor::{DoctorJson, render_doctor};
 pub(crate) use inspect::info::{InfoJson, render_info};
+pub(crate) use inspect::list_check::{ListCheckJson, render_list_check};
 pub(crate) use inspect::status::{ProjectRow, StatusJson, StatusSummary, render_status};
-pub(crate) use json::{DeleteJson, ListJson, RunJson, VaultJson};
+pub(crate) use json::{ListJson, RemoveJson, RunJson, VaultJson};
+pub(crate) use list::{ListRow, render_list};
 pub(crate) use progress::ScanLine;
 pub(crate) use setup::{SetupRow, render_setup};
-pub(crate) use view::{DeleteRow, DeleteStatus, InstalledRow, Row, SkillRow, Summary, Tense};
+pub(crate) use view::{InstalledRow, RemoveRow, RemoveStatus, Row, SkillRow, Summary, Tense};
 
 /// Prints text to stdout.
 pub(crate) fn print(text: &str) {

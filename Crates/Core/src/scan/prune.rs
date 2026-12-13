@@ -32,6 +32,9 @@ pub struct ScanOptions {
     pub exclude_dirs: Vec<String>,
     /// Absolute paths, or paths relative to the scan root, skipped together with everything below them.
     pub exclude_paths: Vec<PathBuf>,
+    /// Where a project's skill list lies, relative to the project. A project that has the file is found even
+    /// when it has no `.agents/skills` yet (a fresh clone). `None`: projects are found by `.agents/skills` only.
+    pub manifest_path: Option<PathBuf>,
 }
 
 /// [`ScanOptions`] resolved against one scan root, ready to test directories.
@@ -39,6 +42,7 @@ pub struct ScanOptions {
 pub(crate) struct ScanFilter {
     exclude_dirs: Vec<String>,
     exclude_paths: Vec<PathBuf>,
+    manifest: Option<PathBuf>,
 }
 
 impl ScanFilter {
@@ -75,7 +79,24 @@ impl ScanFilter {
         Ok(Self {
             exclude_dirs: options.exclude_dirs.clone(),
             exclude_paths,
+            manifest: options.manifest_path.clone(),
         })
+    }
+
+    /// The project whose skill list `entry` leads to, if it does. The entry is the first part of the list's path
+    /// below the project (`Project_Manag` for `Project_Manag/Docs/Setup/skillmirror.toml`, the file itself for a
+    /// list in the project root); only on that name is the file looked for, so the walk pays one `stat` per such
+    /// folder and nothing for the others.
+    pub(crate) fn project_of_list(&self, entry: &ignore::DirEntry) -> Option<PathBuf> {
+        let rel = self.manifest.as_ref()?;
+        let first = rel.components().next()?.as_os_str();
+        if entry.file_name() != first {
+            return None;
+        }
+        let project = entry.path().parent()?;
+        fs_err::metadata(project.join(rel))
+            .is_ok_and(|meta| meta.is_file())
+            .then(|| project.to_path_buf())
     }
 
     /// True when the directory `path` (named `name`) must not be entered.

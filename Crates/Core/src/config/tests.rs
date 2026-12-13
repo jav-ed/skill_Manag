@@ -266,3 +266,36 @@ fn the_web_view_is_off_unless_the_config_turns_it_on() {
         );
     }
 }
+
+#[test]
+fn manifest_path_is_read_and_defaults_to_the_project_root() {
+    let path = Path::new("config.yaml");
+    let config = VaultConfig::parse(
+        "manifest_path: Project_Manag/Docs/Setup/skillmirror.toml\n",
+        path,
+    )
+    .unwrap();
+    assert_eq!(
+        config.manifest_path,
+        Some(PathBuf::from("Project_Manag/Docs/Setup/skillmirror.toml"))
+    );
+    assert_eq!(VaultConfig::default().manifest_path, None);
+}
+
+#[test]
+fn manifest_path_must_be_a_plain_relative_toml_file_outside_git_and_agents() {
+    let path = Path::new("config.yaml");
+    for bad in [
+        "/abs/skillmirror.toml",
+        "../up/skillmirror.toml",
+        "./skillmirror.toml",
+        "skillmirror.yaml",
+        ".agents/skillmirror.toml",
+        ".git/skillmirror.toml",
+        "\"\"",
+    ] {
+        let text = format!("manifest_path: {bad}\n");
+        let error = VaultConfig::parse(&text, path).unwrap_err().to_string();
+        assert!(error.contains("manifest_path"), "{bad}: {error}");
+    }
+}

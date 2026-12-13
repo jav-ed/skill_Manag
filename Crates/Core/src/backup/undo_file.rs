@@ -1,11 +1,10 @@
-//! Undoing an entry about a project's AGENTS.md. Like a skill folder, the file that is replaced or removed
+//! Undoing an entry about one file of a project (its AGENTS.md or its skill list). Like a skill folder, the file that is replaced or removed
 //! is saved again in the undo run, so undoing twice is a redo.
 
 use std::path::{Path, PathBuf};
 
 use super::store::{Change, FILE_SLOT, LoadedEntry, Run};
 use super::{BackupError, UndoError, Undone};
-use crate::agents::FILE_NAME;
 use crate::apply::{exchange, place_new};
 
 enum Current {
@@ -26,7 +25,7 @@ pub(super) fn restore_file(
         }
         .into());
     }
-    let path = project.join(FILE_NAME);
+    let path = project.join(&entry.entry.skill);
     let current = current_state(&path)?;
     match (entry.entry.change, &current) {
         (Change::Created, Current::Missing) => {
@@ -78,9 +77,16 @@ fn remove_created(
     token: &str,
 ) -> Result<(), UndoError> {
     let project = &entry.entry.project;
-    let trash = project.join(format!(".{FILE_NAME}.trash-{token}-{index}"));
+    let trash = beside(path, "trash", token, index);
     fs_err::rename(path, &trash).map_err(BackupError::from)?;
-    match run.keep_file(index, project, Change::Deleted, &trash) {
+    match run.keep_of(
+        index,
+        project,
+        entry.entry.subject,
+        Path::new(&entry.entry.skill),
+        Change::Deleted,
+        &trash,
+    ) {
         Ok(None) => {}
         Ok(Some(cause)) => {
             return Err(BackupError::Leftover {
@@ -107,12 +113,20 @@ fn put_back(
     token: &str,
 ) -> Result<(), UndoError> {
     let project = &entry.entry.project;
-    let stage = project.join(format!(".{FILE_NAME}.stage-{token}-{index}"));
+    let stage = beside(path, "stage", token, index);
     fs_err::copy(entry.dir.join(FILE_SLOT), &stage).map_err(BackupError::from)?;
     match current {
         Current::Missing => {
-            if let Err(cause) = run.record_created_file(index, project) {
+            if let Err(cause) = run.record_created_at(
+                index,
+                project,
+                entry.entry.subject,
+                Path::new(&entry.entry.skill),
+            ) {
                 return Err(discard(&stage, cause.into()));
+            }
+            if let Some(parent) = path.parent() {
+                fs_err::create_dir_all(parent).map_err(BackupError::from)?;
             }
             if let Err(cause) = place_new(&stage, path) {
                 drop(run.forget(index));
@@ -123,7 +137,14 @@ fn put_back(
             if let Err(cause) = exchange(&stage, path) {
                 return Err(discard(&stage, cause.into()));
             }
-            match run.keep_file(index, project, Change::Updated, &stage) {
+            match run.keep_of(
+                index,
+                project,
+                entry.entry.subject,
+                Path::new(&entry.entry.skill),
+                Change::Updated,
+                &stage,
+            ) {
                 Ok(None) => {}
                 Ok(Some(cause)) => {
                     return Err(BackupError::Leftover {
@@ -158,4 +179,12 @@ fn spend(entry: &LoadedEntry) -> Result<(), UndoError> {
         }
         .into()
     })
+}
+
+/// A name for a temporary file next to `path`, in the form that scans can tell from a leftover of a dead run.
+fn beside(path: &Path, what: &str, token: &str, index: usize) -> PathBuf {
+    let name = path
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    path.with_file_name(format!(".{name}.{what}-{token}-{index}"))
 }

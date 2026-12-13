@@ -1,6 +1,6 @@
 [package]
 name = "skillmirror-tui"
-description = "Terminal UI of skillmirror: menu, sync, push, list and delete screens on top of the engine."
+description = "Terminal UI of skillmirror: menu, sync, push, list and remove screens on top of the engine."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

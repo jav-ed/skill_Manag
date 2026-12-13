@@ -19,7 +19,7 @@ use crate::scan::Target;
 pub struct ApplyOptions<'a> {
     /// Targets written at the same time.
     pub threads: usize,
-    /// Where replaced folders and created skills are noted. Without it the old copy is deleted.
+    /// Where replaced folders and created skills are noted. Without it the old copy is removed.
     pub backup: Option<&'a Run>,
 }
 

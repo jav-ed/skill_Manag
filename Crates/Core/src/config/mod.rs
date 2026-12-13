@@ -16,7 +16,9 @@ pub use paths::Dirs;
 pub use pointer::{read_pointer, write_pointer};
 pub use save::{ConfigUpdate, save_config};
 pub use settings::{Flags, Settings, Source, Sourced};
-pub use vault_config::{KNOWN_TARGETS, Profile, VaultConfig};
+pub use vault_config::{
+    DEFAULT_MANIFEST_PATH, KNOWN_TARGETS, Profile, VaultConfig, validate_manifest_path,
+};
 
 #[cfg(test)]
 mod migrate_tests;

@@ -1,5 +1,5 @@
 //! The terminal interface of skillmirror: a persistent app with a menu and the sync, push, list and
-//! delete screens. All disk work happens on background threads, so the interface never blocks.
+//! remove screens. All disk work happens on background threads, so the interface never blocks.
 
 mod backend;
 mod binding;

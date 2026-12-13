@@ -4,11 +4,14 @@
 
 mod agents_text;
 mod env;
+mod lists;
 mod skills;
 mod vault;
 
 #[cfg(test)]
 mod agents_tests;
+#[cfg(test)]
+mod lists_tests;
 #[cfg(test)]
 mod machine_tests;
 #[cfg(test)]

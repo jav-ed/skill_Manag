@@ -1,5 +1,8 @@
 //! `new` and `adopt`: grow the vault. Only ever creates files, stages them, never commits.
 
+use std::path::Path;
+
+use skillmirror_core::manifest;
 use skillmirror_core::ops::{self, Authored, Workspace};
 
 use crate::args::{AdoptArgs, Cli, NewArgs};
@@ -39,14 +42,46 @@ pub(in crate::commands) fn adopt(cli: &Cli, args: &AdoptArgs) -> Result<Exit, Cl
     } else {
         ops::adopt(&workspace.vault, &plan)?
     };
-    report(
+    let exit = report(
         "adopt",
         &args.name,
         &made,
         args.dry_run,
         args.json,
         "copied from the project",
-    )
+    )?;
+    if !args.json {
+        list_hint(&workspace, &project, &args.name)?;
+    }
+    Ok(exit)
+}
+
+/// `adopt` leaves the project alone, so a project that keeps a skill list does not name the skill yet: `check`
+/// would call it `extra`. Say which step records it.
+fn list_hint(workspace: &Workspace, project: &Path, name: &str) -> Result<(), CliError> {
+    let rel = workspace.settings.manifest_path();
+    let Some(list) = manifest::load(project, &rel)? else {
+        return Ok(());
+    };
+    if list.skills.iter().any(|n| n == name) {
+        return Ok(());
+    }
+    let step = if list.local.iter().any(|n| n == name) {
+        format!(
+            "move {name} from `local` to `skills` in {}",
+            manifest::path_in(project, &rel).display()
+        )
+    } else {
+        format!(
+            "`skillmirror add {name} --project {}` records it",
+            project.display()
+        )
+    };
+    output::line(&format!(
+        "The skill list of {} does not name {name} yet: {step}.",
+        project.display()
+    ));
+    Ok(())
 }
 
 fn report(

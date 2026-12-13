@@ -9,6 +9,7 @@ use clap_complete::Shell;
 
 mod agents;
 mod authoring;
+mod install;
 mod settings;
 
 pub(crate) use agents::{
@@ -18,7 +19,10 @@ pub(crate) use authoring::{
     AdoptArgs, ChangesArgs, MandatoryCommand, MandatoryEditArgs, NewArgs, PromoteArgs,
     VaultCommand, VaultInitArgs,
 };
-pub(crate) use settings::{ConfigCommand, ConfigRootArgs, ConfigWebArgs, Switch, WebArgs};
+pub(crate) use install::{CheckArgs, InstallArgs};
+pub(crate) use settings::{
+    ConfigCommand, ConfigManifestArgs, ConfigRootArgs, ConfigWebArgs, Switch, WebArgs,
+};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -51,8 +55,8 @@ pub(crate) enum Command {
     Push(ApplyArgs),
     /// List every installed skill
     List(ListArgs),
-    /// Remove one skill from projects
-    Delete(DeleteArgs),
+    /// Remove one skill from projects, and its name from the skill list of a project that has one
+    Remove(RemoveArgs),
     /// Link the agent folders named in the vault config (`targets:`) to .agents/skills in every project
     Bridge(BridgeArgs),
     /// Show how every project stands against the vault; writes nothing, exit 1 when something differs
@@ -91,6 +95,10 @@ pub(crate) enum Command {
     Agents(AgentsCommand),
     /// Install skills, groups or profiles into an existing project
     Add(AddArgs),
+    /// Check that a project's skill list can be read, that its skills are in the vault and installed, and that nothing installed is missing from it; writes nothing, exit 1 when something is wrong
+    Check(CheckArgs),
+    /// Install the skills a project's list names (and the mandatory ones) from the vault, the latest versions
+    Install(InstallArgs),
     /// Create a new project directory and install the mandatory skills plus a selection
     Init(InitArgs),
     /// Bring back what a run replaced or removed (undoing is a run too, so a second undo redoes it)
@@ -213,7 +221,7 @@ pub(crate) struct DoctorArgs {
 }
 
 #[derive(Debug, Args)]
-pub(crate) struct DeleteArgs {
+pub(crate) struct RemoveArgs {
     /// Name of the skill folder to remove
     pub(crate) name: String,
     /// Remove it from this one project instead of scanning the root
@@ -280,7 +288,7 @@ pub(crate) struct SelectArgs {
     pub(crate) profiles: Vec<String>,
 }
 
-/// Flags shared by `add` and `init`.
+/// Flags shared by `add`, `install` and `init`.
 #[derive(Debug, Args)]
 pub(crate) struct InstallFlags {
     /// Show what would be installed and write nothing

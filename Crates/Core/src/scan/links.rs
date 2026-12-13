@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 /// The first of `<project>/.agents/skills` and `<project>/.agents` that is a symlink.
 ///
 /// The scan never follows symlinks, so a skill path from a scan is clean. Paths given by hand
-/// (`--project`) and paths that changed after the scan are not, and writing or deleting through
+/// (`--project`) and paths that changed after the scan are not, and writing or removing through
 /// such a link would reach into a folder that other projects share.
 pub fn first_link_above(skill_path: &Path) -> std::io::Result<Option<PathBuf>> {
     for dir in skill_path.ancestors().skip(1).take(2) {

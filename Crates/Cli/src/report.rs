@@ -37,7 +37,7 @@ impl CliError {
             Self::Usage(..)
             | Self::Tui(skillmirror_tui::TuiError::NoTerminal)
             | Self::Core(
-                skillmirror_core::Error::Delete(skillmirror_core::ops::DeleteError::InvalidName {
+                skillmirror_core::Error::Remove(skillmirror_core::ops::RemoveError::InvalidName {
                     ..
                 })
                 | skillmirror_core::Error::Backup(skillmirror_core::backup::BackupError::NoSuchRun {
@@ -73,7 +73,8 @@ from_core_error!(
     skillmirror_core::agents::AgentsError,
     skillmirror_core::backup::BackupError,
     skillmirror_core::config::ConfigError,
-    skillmirror_core::ops::DeleteError,
+    skillmirror_core::manifest::ManifestError,
+    skillmirror_core::ops::RemoveError,
     skillmirror_core::ops::LocalError,
     skillmirror_core::ops::PromoteError,
     skillmirror_core::ops::ProjectError,

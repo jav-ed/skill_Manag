@@ -180,7 +180,7 @@ async fn bad_requests_get_a_sentence_not_a_crash() {
 
     let cases = [
         (
-            json!({ "kind": "delete", "skills": ["coding"] }),
+            json!({ "kind": "remove", "skills": ["coding"] }),
             400,
             "not something to plan",
         ),

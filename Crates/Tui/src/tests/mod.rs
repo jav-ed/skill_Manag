@@ -10,6 +10,7 @@ mod history;
 mod init;
 mod init_agents;
 mod issues;
+mod lists;
 mod local;
 mod mouse;
 mod panes;

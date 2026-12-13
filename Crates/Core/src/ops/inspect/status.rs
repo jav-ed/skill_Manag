@@ -4,7 +4,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::Hint;
-use crate::ops::{BridgeState, Scope, Workspace, installed, plan_bridges, plan_push, plan_sync};
+use crate::manifest;
+use crate::ops::{
+    BridgeState, ListIssue, Scope, Workspace, check_list, installed, plan_bridges, plan_push,
+    plan_sync,
+};
 use crate::plan::{ChangeKind, PlanError, PlanKind, SkillPlan};
 use crate::scan::ScanReport;
 
@@ -41,6 +45,10 @@ pub struct ProjectStatus {
     /// Things wrong with the project as a whole: a link the vault config asks for is in the way. The
     /// `skill` of a problem here is the name of the target, such as `claude`.
     pub project_problems: Vec<Problem>,
+    /// What is wrong with the project's skill list, when it has one (the problems of `check`).
+    pub list_issues: Vec<ListIssue>,
+    /// The skill list exists and cannot be read or checked.
+    pub list_error: Option<Problem>,
 }
 
 impl ProjectStatus {
@@ -54,6 +62,8 @@ impl ProjectStatus {
             missing_bridges: Vec::new(),
             failed: Vec::new(),
             project_problems: Vec::new(),
+            list_issues: Vec::new(),
+            list_error: None,
         }
     }
 
@@ -65,6 +75,8 @@ impl ProjectStatus {
         self.failed.retain(|p| scope.keeps(&p.skill));
         self.missing_bridges.clear();
         self.project_problems.clear();
+        self.list_issues.clear();
+        self.list_error = None;
     }
 
     fn is_empty(&self) -> bool {
@@ -75,12 +87,13 @@ impl ProjectStatus {
             && self.failed.is_empty()
     }
 
-    /// Whether `sync` or `push` would change something here. A skill the vault lacks is no drift: nothing
-    /// the tool does could fix it.
+    /// Whether `sync`, `push` or `install` would change something here, or the skill list is not right. A skill
+    /// the vault lacks is no drift: nothing the tool does could fix it.
     pub fn drifts(&self) -> bool {
         !self.outdated.is_empty()
             || !self.missing_mandatory.is_empty()
             || !self.missing_bridges.is_empty()
+            || !self.list_issues.is_empty()
     }
 }
 
@@ -97,7 +110,9 @@ impl StatusReport {
     pub fn failed(&self) -> usize {
         self.projects
             .iter()
-            .map(|p| p.failed.len() + p.project_problems.len())
+            .map(|p| {
+                p.failed.len() + p.project_problems.len() + usize::from(p.list_error.is_some())
+            })
             .sum()
     }
 }
@@ -166,6 +181,10 @@ pub fn status(workspace: &Workspace, report: &ScanReport) -> Result<StatusReport
             });
         }
     }
+    let rel = workspace.settings.manifest_path();
+    for status in &mut projects {
+        read_list(workspace, &rel, status);
+    }
     for status in &mut projects {
         status.missing_bridges.sort();
         status.up_to_date.sort();
@@ -196,6 +215,28 @@ pub fn status_scoped(
         out.projects.retain(|p| !p.is_empty());
     }
     Ok(out)
+}
+
+/// What `check` says about the project's skill list. A list that cannot be read is a problem of the project.
+fn read_list(workspace: &Workspace, rel: &Path, status: &mut ProjectStatus) {
+    let project = status.project.clone();
+    let problem = |message: String, hint: Option<String>| Problem {
+        skill: "skill list".to_string(),
+        message,
+        hint,
+    };
+    let list = match manifest::load(&project, rel) {
+        Ok(Some(list)) => list,
+        Ok(None) => return,
+        Err(error) => {
+            status.list_error = Some(problem(error.to_string(), error.hint()));
+            return;
+        }
+    };
+    match check_list(workspace, &project, &list, manifest::path_in(&project, rel)) {
+        Ok(check) => status.list_issues = check.issues,
+        Err(error) => status.list_error = Some(problem(error.to_string(), None)),
+    }
 }
 
 fn at<'a>(

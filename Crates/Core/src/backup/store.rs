@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde::{Deserialize, Serialize};
 
-use super::{BackupError, clock, tree};
+use super::{BackupError, Subject, clock, tree};
 use crate::config::Dirs;
 use crate::scan::Target;
 
@@ -30,8 +30,12 @@ pub(super) const FILE_SLOT: &str = "file";
 pub enum RunKind {
     Sync,
     Push,
-    Delete,
+    /// `remove`. Runs recorded before the command got this name say `delete`: they still load.
+    #[serde(alias = "delete")]
+    Remove,
     Add,
+    /// `install`: the skills a project's list asks for.
+    Install,
     Init,
     Undo,
     /// `agents add` and `agents sync`: the AGENTS.md files of projects.
@@ -45,8 +49,9 @@ impl RunKind {
         match self {
             Self::Sync => "sync",
             Self::Push => "push",
-            Self::Delete => "delete",
+            Self::Remove => "remove",
             Self::Add => "add",
+            Self::Install => "install",
             Self::Init => "init",
             Self::Undo => "undo",
             Self::Agents => "agents",
@@ -62,28 +67,6 @@ pub enum Change {
     Created,
     Updated,
     Deleted,
-}
-
-/// What an entry is about.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Subject {
-    /// A skill folder, saved as a tree. Notes written before AGENTS.md existed have no subject: this.
-    #[default]
-    Skill,
-    /// The project's AGENTS.md, saved as one file; the entry's `skill` holds its file name.
-    Agents,
-    /// A skill folder of the vault, saved as a tree. The entry's `project` is the vault folder the skill
-    /// lies in (its group), so the skill is `project/skill`.
-    VaultSkill,
-}
-
-impl Subject {
-    // Serde calls the `skip_serializing_if` function with a reference, whatever the type is.
-    #[allow(clippy::trivially_copy_pass_by_ref)]
-    fn is_skill(&self) -> bool {
-        *self == Self::Skill
-    }
 }
 
 /// The note stored next to a saved tree.
@@ -371,7 +354,7 @@ fn read_entry(index: usize, dir: PathBuf) -> Result<LoadedEntry, BackupError> {
     })?;
     let has_tree = match entry.subject {
         Subject::Skill | Subject::VaultSkill => dir.join(TREE_DIR).is_dir(),
-        Subject::Agents => dir.join(FILE_SLOT).is_file(),
+        Subject::Agents | Subject::Manifest => dir.join(FILE_SLOT).is_file(),
     };
     Ok(LoadedEntry {
         index,

@@ -102,7 +102,7 @@ fn enter_with_nothing_selected_does_nothing() {
 }
 
 #[test]
-fn sync_and_push_plan_first_and_delete_asks_first() {
+fn sync_and_push_plan_first_and_remove_asks_first() {
     let items = vec![item("a", &["x", "y"], true), item("b", &["x"], false)];
     let mut sync = work(Mode::Sync, items.clone());
     let Action::Plan(pending) = sync.on_key(Key::press(crate::input::Code::Enter)) else {
@@ -117,19 +117,19 @@ fn sync_and_push_plan_first_and_delete_asks_first() {
         "the app makes the plan, not the page"
     );
 
-    let mut delete = work(Mode::Delete, items);
+    let mut remove = work(Mode::Remove, items);
     assert_eq!(
-        delete.on_key(Key::press(crate::input::Code::Enter)),
+        remove.on_key(Key::press(crate::input::Code::Enter)),
         Action::None
     );
-    assert!(matches!(delete.phase, Phase::Confirm(_)));
-    delete.on_key(Key::char('n'));
-    assert!(matches!(delete.phase, Phase::Select), "n cancels");
-    delete.on_key(Key::press(crate::input::Code::Enter));
-    let Action::Run(pending) = delete.on_key(Key::char('y')) else {
+    assert!(matches!(remove.phase, Phase::Confirm(_)));
+    remove.on_key(Key::char('n'));
+    assert!(matches!(remove.phase, Phase::Select), "n cancels");
+    remove.on_key(Key::press(crate::input::Code::Enter));
+    let Action::Run(pending) = remove.on_key(Key::char('y')) else {
         panic!("y confirms")
     };
-    assert_eq!(pending.kind, Kind::Delete);
+    assert_eq!(pending.kind, Kind::Remove);
 }
 
 #[test]

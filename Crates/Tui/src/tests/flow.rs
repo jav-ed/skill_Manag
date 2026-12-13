@@ -71,9 +71,9 @@ fn push_installs_the_mandatory_skills_into_every_project_with_a_skills_directory
 }
 
 #[test]
-fn delete_asks_before_it_removes_and_cancel_keeps_everything() {
+fn remove_asks_before_it_removes_and_cancel_keeps_everything() {
     let mut ui = Harness::new(world());
-    ui.open("Delete").wait_select();
+    ui.open("Remove").wait_select();
     assert!(ui.screen().contains("0 / 3 selected"));
     ui.code(Code::Enter);
     assert_eq!(phase_name(&ui.app), "select", "nothing selected: no dialog");
@@ -82,7 +82,7 @@ fn delete_asks_before_it_removes_and_cancel_keeps_everything() {
     let page = ui.screen();
     assert!(
         page.contains("A copy is kept first"),
-        "deleting is not permanent, the backups hold it: {page}"
+        "removing is not permanent, the backups hold it: {page}"
     );
     assert!(!page.contains("permanently"), "{page}");
     ui.press('n');
@@ -92,7 +92,7 @@ fn delete_asks_before_it_removes_and_cancel_keeps_everything() {
     ui.code(Code::Enter).press('y').wait_done();
     let page = ui.screen();
     assert!(
-        page.contains("Delete results") && page.contains("deleted from 1 project"),
+        page.contains("Remove results") && page.contains("removed from 1 project"),
         "{page}"
     );
     assert!(!ui.world.exists("projects/one/.agents/skills/astro"));
@@ -107,7 +107,7 @@ fn delete_asks_before_it_removes_and_cancel_keeps_everything() {
 }
 
 #[test]
-fn list_deletes_exactly_the_selected_rows_after_confirming() {
+fn list_removes_exactly_the_selected_rows_after_confirming() {
     let mut ui = Harness::new(world());
     ui.open("List").wait_select();
     let page = ui.screen();
@@ -180,15 +180,15 @@ fn ctrl_c_quits_from_anywhere_even_while_typing() {
 #[test]
 fn q_in_the_menu_quits_and_the_results_page_goes_back_to_the_menu_entry() {
     let mut ui = Harness::new(world());
-    ui.open("Delete").wait_select();
+    ui.open("Remove").wait_select();
     ui.press('q');
     let Screen::Menu(menu) = &ui.app.screen else {
         panic!("back at the menu")
     };
     assert_eq!(
         crate::screens::ENTRIES[menu.cursor].label,
-        "Delete",
-        "the cursor stays on Delete"
+        "Remove",
+        "the cursor stays on Remove"
     );
     ui.press('q');
     assert!(ui.app.should_quit());
@@ -232,9 +232,9 @@ fn a_sync_keeps_the_old_copies_and_the_results_page_names_the_run() {
 }
 
 #[test]
-fn a_delete_keeps_the_folder_in_the_store() {
+fn a_remove_keeps_the_folder_in_the_store() {
     let mut ui = Harness::new(world());
-    ui.open("Delete").wait_select();
+    ui.open("Remove").wait_select();
 
     ui.press(' ')
         .code(Code::Enter)

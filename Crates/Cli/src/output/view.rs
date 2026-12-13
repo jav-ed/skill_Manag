@@ -188,18 +188,18 @@ impl Summary {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum DeleteStatus {
-    WouldDelete,
-    Deleted,
+pub(crate) enum RemoveStatus {
+    WouldRemove,
+    Removed,
     Failed { message: String },
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct DeleteRow {
+pub(crate) struct RemoveRow {
     #[serde(serialize_with = "super::lossy::path")]
     pub(crate) project: PathBuf,
     pub(crate) skill: String,
-    pub(crate) status: DeleteStatus,
+    pub(crate) status: RemoveStatus,
 }
 
 #[derive(Debug, Clone, Serialize)]

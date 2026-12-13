@@ -1,7 +1,7 @@
 //! `<vault>/config.yaml`: scan root, mandatory skills, scan exclusions and the web view switch.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde::Deserialize;
 
@@ -13,6 +13,9 @@ pub(super) const FILE_NAME: &str = "config.yaml";
 /// The other agent folders a project can be linked to, by the name used in `targets:` and the folder
 /// (relative to the project) that becomes a link to `.agents/skills`.
 pub const KNOWN_TARGETS: &[(&str, &str)] = &[("claude", ".claude/skills")];
+
+/// Where a project's skill list is, relative to the project, when the vault config says nothing.
+pub const DEFAULT_MANIFEST_PATH: &str = "skillmirror.toml";
 
 /// Contents of the vault config. Unknown keys are a hard error, a missing file is an empty config.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Deserialize)]
@@ -28,6 +31,9 @@ pub struct VaultConfig {
     pub targets: Vec<String>,
     /// Whether `skillmirror web` may start the local web view. Off unless the file says `web: true`.
     pub web: bool,
+    /// Where the file that lists a project's skills lies, relative to the project, the same for every
+    /// project. Unset means [`DEFAULT_MANIFEST_PATH`].
+    pub manifest_path: Option<PathBuf>,
 }
 
 /// A named selection: groups (vault folder paths), skills (names) and other profiles, minus `exclude`.
@@ -94,6 +100,9 @@ impl VaultConfig {
         }
         if self.exclude_paths.iter().any(|p| p.as_os_str().is_empty()) {
             return Err("exclude_paths has an empty entry".to_string());
+        }
+        if let Some(path) = &self.manifest_path {
+            validate_manifest_path(path)?;
         }
         self.validate_targets()?;
         self.validate_profiles()
@@ -167,4 +176,29 @@ impl VaultConfig {
         done.insert(name);
         Ok(())
     }
+}
+
+/// A path inside the project, written plainly, naming a TOML file that is not in `.git` or `.agents`.
+pub fn validate_manifest_path(path: &Path) -> Result<(), String> {
+    let plain = path.components().all(|c| matches!(c, Component::Normal(_)));
+    if path.as_os_str().is_empty() || !plain {
+        return Err(format!(
+            "manifest_path {} must be a relative path inside the project, without `.` or `..`",
+            path.display()
+        ));
+    }
+    if path.extension().and_then(|e| e.to_str()) != Some("toml") {
+        return Err(format!(
+            "manifest_path {} must end in .toml",
+            path.display()
+        ));
+    }
+    let first = path.components().next().map(Component::as_os_str);
+    if first.is_some_and(|f| f == ".git" || f == ".agents") {
+        return Err(format!(
+            "manifest_path {} must not lie in .git or .agents: skills are installed there",
+            path.display()
+        ));
+    }
+    Ok(())
 }

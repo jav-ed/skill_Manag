@@ -13,6 +13,8 @@ pub use targets::{Target, TargetSet, all_targets, push_targets, sync_targets};
 pub use walk::{ScanCounts, ScanReport, SkillsDir, scan, scan_with_progress};
 
 #[cfg(test)]
+mod list_tests;
+#[cfg(test)]
 mod progress_tests;
 #[cfg(test)]
 mod safety_tests;

@@ -100,7 +100,7 @@ fn backups(report: &mut Report, dirs: &Dirs) {
                 "backups",
                 Some(id.clone()),
                 error.to_string(),
-                Some("`skillmirror history` skips nothing; delete the damaged run folder if it is not needed".to_string()),
+                Some("`skillmirror history` skips nothing; remove the damaged run folder if it is not needed".to_string()),
             );
         }
     }
@@ -112,7 +112,7 @@ fn backups(report: &mut Report, dirs: &Dirs) {
             Some(store.root().display().to_string()),
             format!("{} runs use {} MiB", ids.len(), size / (1024 * 1024)),
             Some(
-                "only the newest runs are kept; delete older run folders by hand to free space"
+                "only the newest runs are kept; remove older run folders by hand to free space"
                     .to_string(),
             ),
         );
@@ -168,6 +168,7 @@ pub(super) fn root(report: &mut Report, settings: &Settings) {
             }
             report.ran("leftovers");
             bridges(report, settings, &found.skills_dirs);
+            super::lists::check(report, settings, &found.skills_dirs);
         }
         Err(error) => report.add(
             Severity::Error,

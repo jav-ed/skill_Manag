@@ -1,4 +1,4 @@
-//! The selection table of sync, push, delete and list.
+//! The selection table of sync, push, remove and list.
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -25,7 +25,7 @@ fn mode_style(mode: Mode) -> Style {
     match mode {
         Mode::Sync | Mode::Add | Mode::Init | Mode::Agents => Style::new().fg(theme::SUCCESS),
         Mode::Push => theme::warning(),
-        Mode::Delete => Style::new().fg(theme::ERROR),
+        Mode::Remove => Style::new().fg(theme::ERROR),
         Mode::List | Mode::Skills => theme::accent(),
     }
 }
@@ -34,7 +34,7 @@ fn title(work: &Work) -> String {
     match work.mode {
         Mode::Sync => "Select skills to sync".to_string(),
         Mode::Push => "Select skills to push".to_string(),
-        Mode::Delete => "Select skills to delete".to_string(),
+        Mode::Remove => "Select skills to remove".to_string(),
         Mode::Agents => "Select projects to write the AGENTS.md block into".to_string(),
         Mode::Add => format!("Select skills to add to {}", project_label(work)),
         Mode::Init => format!(
@@ -203,7 +203,7 @@ fn draw_rows(
     work.view.ensure_visible();
     hits.push(area, Target::ListArea);
     let accent = mode_style(work.mode);
-    let mark = if work.mode == Mode::Delete {
+    let mark = if work.mode == Mode::Remove {
         "[✗]"
     } else {
         "[✓]"

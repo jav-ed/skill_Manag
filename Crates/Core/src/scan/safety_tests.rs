@@ -35,7 +35,7 @@ fn stage_and_trash_folders_of_an_interrupted_run_are_reported() {
     );
     tree.write(
         &format!("p/.agents/.trash-{DEAD_PID}-abc-2/SKILL.md"),
-        "half deleted",
+        "half removed",
     );
     tree.write("q/.agents/skills/ok/SKILL.md", "x");
     let report = scan(tree.path(), &ScanOptions::default()).unwrap();

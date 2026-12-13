@@ -90,6 +90,7 @@ fn a_healthy_world_has_no_warning_and_no_error() {
         "profiles",
         "scan",
         "leftovers",
+        "skill-lists",
         "filesystem",
         "git",
         "pointer",

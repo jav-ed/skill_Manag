@@ -6,6 +6,7 @@ mod backup;
 mod config;
 mod context;
 mod inspect;
+mod list_edit;
 mod migrate;
 mod pipeline;
 mod projects;
@@ -47,7 +48,7 @@ fn dispatch(cli: &Cli, command: &Command) -> Result<Exit, CliError> {
         Command::Sync(args) => projects::mirror::run(cli, args, projects::mirror::Which::Sync),
         Command::Push(args) => projects::mirror::run(cli, args, projects::mirror::Which::Push),
         Command::List(args) => inspect::list::run(cli, args),
-        Command::Delete(args) => projects::delete::run(cli, args),
+        Command::Remove(args) => projects::remove::run(cli, args),
         Command::Skills(args) => inspect::skills::run(cli, args),
         Command::Info(args) => inspect::info::run(cli, args),
         Command::New(args) => authoring::author::new(cli, args),
@@ -65,6 +66,8 @@ fn dispatch(cli: &Cli, command: &Command) -> Result<Exit, CliError> {
         Command::Doctor(args) => inspect::doctor::run(cli, args),
         Command::Agents(command) => agents::run(cli, command),
         Command::Add(args) => projects::install::add(cli, args),
+        Command::Check(args) => inspect::list_check::run(cli, args),
+        Command::Install(args) => projects::list_install::install(cli, args),
         Command::Init(args) => projects::install::init(cli, args),
         Command::Undo(args) => backup::run_undo(args),
         Command::History(args) => backup::run_history(args),

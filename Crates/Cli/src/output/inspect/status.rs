@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 use skillmirror_core::ops::{Outdated, ProjectStatus, StatusReport};
 
+use super::list_check::{explain, kind_name};
 use crate::output::human::{pad, plural};
 use crate::output::style::{ERROR, HEADER, MUTED, NAME, SUCCESS, WARNING};
 
@@ -24,6 +25,13 @@ pub(crate) struct ProblemRow {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub(crate) struct ListIssueRow {
+    kind: &'static str,
+    name: String,
+    message: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub(crate) struct ProjectRow {
     #[serde(serialize_with = "crate::output::lossy::path")]
     project: PathBuf,
@@ -38,13 +46,20 @@ pub(crate) struct ProjectRow {
     failed: Vec<ProblemRow>,
     /// Things wrong with the project as a whole, such as a link in the way; `skill` names the target.
     project_problems: Vec<ProblemRow>,
+    /// What `check` finds wrong with the project's skill list; empty when it has none or it is right.
+    list_issues: Vec<ListIssueRow>,
+    /// The skill list exists and cannot be read.
+    list_error: Option<ProblemRow>,
 }
 
 impl ProjectRow {
     pub(crate) fn of(project: &ProjectStatus) -> Self {
         let status = if project.drifts() {
             "drift"
-        } else if project.failed.is_empty() && project.project_problems.is_empty() {
+        } else if project.failed.is_empty()
+            && project.project_problems.is_empty()
+            && project.list_error.is_none()
+        {
             "in_sync"
         } else {
             "problem"
@@ -59,6 +74,19 @@ impl ProjectRow {
             not_in_vault: project.not_in_vault.clone(),
             failed: problem_rows(&project.failed),
             project_problems: problem_rows(&project.project_problems),
+            list_issues: project
+                .list_issues
+                .iter()
+                .map(|i| ListIssueRow {
+                    kind: kind_name(i.kind),
+                    name: i.name.clone(),
+                    message: explain(i),
+                })
+                .collect(),
+            list_error: project
+                .list_error
+                .as_ref()
+                .map(|p| problem_rows(std::slice::from_ref(p)).remove(0)),
         }
     }
 }
@@ -91,6 +119,7 @@ pub(crate) struct StatusSummary {
     outdated_skills: usize,
     missing_mandatory: usize,
     missing_bridges: usize,
+    list_problems: usize,
     not_in_vault: usize,
     failed: usize,
 }
@@ -103,12 +132,18 @@ impl StatusSummary {
             in_sync: report
                 .projects
                 .iter()
-                .filter(|p| !p.drifts() && p.failed.is_empty() && p.project_problems.is_empty())
+                .filter(|p| {
+                    !p.drifts()
+                        && p.failed.is_empty()
+                        && p.project_problems.is_empty()
+                        && p.list_error.is_none()
+                })
                 .count(),
             drift: report.drifting(),
             outdated_skills: sum(|p| p.outdated.len()),
             missing_mandatory: sum(|p| p.missing_mandatory.len()),
             missing_bridges: sum(|p| p.missing_bridges.len()),
+            list_problems: sum(|p| p.list_issues.len()),
             not_in_vault: sum(|p| p.not_in_vault.len()),
             failed: report.failed(),
         }
@@ -138,6 +173,7 @@ pub(crate) fn render_status(report: &StatusReport, show_all: bool) -> String {
         let calm = !project.drifts()
             && project.failed.is_empty()
             && project.project_problems.is_empty()
+            && project.list_error.is_none()
             && project.not_in_vault.is_empty();
         if calm && !show_all {
             continue;
@@ -171,6 +207,18 @@ pub(crate) fn render_status(report: &StatusReport, show_all: bool) -> String {
         for problem in &project.failed {
             problem_lines(&mut out, &problem.skill, problem);
         }
+        if let Some(problem) = &project.list_error {
+            problem_lines(&mut out, "skill list", problem);
+        }
+        for issue in &project.list_issues {
+            putln!(
+                out,
+                "  {WARNING}~{WARNING:#} {NAME}{}{NAME:#} {MUTED}skill list, {}: {}{MUTED:#}",
+                pad(&issue.name),
+                kind_name(issue.kind),
+                explain(issue)
+            );
+        }
         for skill in &project.not_in_vault {
             putln!(
                 out,
@@ -194,30 +242,45 @@ pub(crate) fn render_status(report: &StatusReport, show_all: bool) -> String {
     } else {
         SUCCESS
     };
-    let mut parts = vec![format!("{} in sync", summary.in_sync)];
-    if summary.drift > 0 {
-        parts.push(format!(
-            "{} differ ({} outdated, {} mandatory missing{})",
-            summary.drift,
-            plural(summary.outdated_skills, "skill folder"),
-            summary.missing_mandatory,
-            if summary.missing_bridges > 0 {
-                format!(", {} missing", plural(summary.missing_bridges, "bridge"))
-            } else {
-                String::new()
-            }
-        ));
-    }
-    if summary.failed > 0 {
-        parts.push(format!("{} with a problem", summary.failed));
-    }
     put!(
         out,
         "\n{style}{}: {}{style:#}\n",
         plural(summary.projects, "project"),
-        parts.join(", ")
+        summary_parts(&summary).join(", ")
     );
     out
+}
+
+/// The parts of the closing line: how many projects are in sync, how many differ and why, how many have a problem.
+fn summary_parts(summary: &StatusSummary) -> Vec<String> {
+    let mut parts = vec![format!("{} in sync", summary.in_sync)];
+    if summary.drift > 0 {
+        let mut why = vec![
+            format!(
+                "{} outdated",
+                plural(summary.outdated_skills, "skill folder")
+            ),
+            format!("{} mandatory missing", summary.missing_mandatory),
+        ];
+        if summary.missing_bridges > 0 {
+            why.push(format!(
+                "{} missing",
+                plural(summary.missing_bridges, "bridge")
+            ));
+        }
+        if summary.list_problems > 0 {
+            why.push(format!(
+                "{} in the skill list",
+                plural(summary.list_problems, "problem")
+            ));
+        }
+        let why = why.join(", ");
+        parts.push(format!("{} differ ({why})", summary.drift));
+    }
+    if summary.failed > 0 {
+        parts.push(format!("{} with a problem", summary.failed));
+    }
+    parts
 }
 
 /// A problem as a red line with its hint under it.

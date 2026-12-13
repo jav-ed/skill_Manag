@@ -1,0 +1,28 @@
+---
+source: Crates/Tui/src/tests/render.rs
+expression: ui.screen()
+---
+ ← skillmirror  ·  javedab.com  ·  remove
+
+ Select skills to remove   1 / 3 selected
+ / to filter
+      skill               projects
+> [✗] astro               1 project
+  [ ] coding              2 projects
+  [ ] loc╭ Remove 1 skill in 1 project? ──────────────────────────────╮
+         │                                                            │
+         │ The selected skills are removed from all matching          │
+         │ projects.                                                  │
+         │ Where a project has a skill list, the names go out of it   │
+ rows 1–3│ too.                                                       │
+─────────│ A copy is kept first: History (or skillmirror undo) puts   │─────────
+ astro   │ it back.                                                   │
+ Would be│                                                            │
+ ↔ [short│              [ y  Remove ]       [ n  Cancel ]             │
+ one     ╰────────────────────────────────────────────────────────────╯
+
+
+
+
+
+ y/enter confirm • n/esc cancel • ctrl+c quit

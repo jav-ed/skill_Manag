@@ -235,16 +235,16 @@ fn the_mouse_picks_a_run_and_a_second_click_asks_about_it() {
 fn the_newest_run_comes_first() {
     let mut ui = Harness::new(world());
     ui.sync_once();
-    ui.open("Delete").wait_select();
+    ui.open("Remove").wait_select();
     ui.press(' ').code(Code::Enter).press('y').wait_done();
     ui.press('q');
 
     ui.open("History").wait_list();
 
     let page = ui.screen();
-    let delete = page.find("delete").expect("the delete is listed");
+    let remove = page.find("remove").expect("the remove is listed");
     let sync = page.find("sync").expect("the sync is listed");
-    assert!(delete < sync, "newest first: {page}");
+    assert!(remove < sync, "newest first: {page}");
     assert!(page.contains("2 runs"), "{page}");
 }
 

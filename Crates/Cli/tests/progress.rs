@@ -87,11 +87,11 @@ fn a_pipe_gets_nothing_on_stderr() {
 }
 
 #[test]
-fn list_and_delete_show_the_line_too() {
+fn list_and_remove_show_the_line_too() {
     let world = wide_world();
     let vault = world.vault();
     let root = world.root();
-    for command in [&["list"][..], &["delete", "coding", "--dry-run"][..]] {
+    for command in [&["list"][..], &["remove", "coding", "--dry-run"][..]] {
         let mut args = vec![
             "--vault",
             vault.to_str().unwrap(),

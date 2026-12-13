@@ -4,8 +4,9 @@ use crate::agents::AgentsError;
 use crate::apply::ApplyError;
 use crate::backup::BackupError;
 use crate::config::ConfigError;
+use crate::manifest::ManifestError;
 use crate::ops::{
-    AuthorError, DeleteError, LocalError, MandatoryError, ProjectError, PromoteError, ScopeError,
+    AuthorError, LocalError, MandatoryError, ProjectError, PromoteError, RemoveError, ScopeError,
     SelectError, VaultInitError,
 };
 use crate::plan::PlanError;
@@ -33,7 +34,7 @@ pub enum Error {
     #[error(transparent)]
     Backup(#[from] BackupError),
     #[error(transparent)]
-    Delete(#[from] DeleteError),
+    Remove(#[from] RemoveError),
     #[error(transparent)]
     Project(#[from] ProjectError),
     #[error(transparent)]
@@ -52,6 +53,8 @@ pub enum Error {
     Local(#[from] LocalError),
     #[error(transparent)]
     Promote(#[from] PromoteError),
+    #[error(transparent)]
+    Manifest(#[from] ManifestError),
 }
 
 impl Hint for Error {
@@ -63,7 +66,7 @@ impl Hint for Error {
             Self::Plan(e) => e.hint(),
             Self::Apply(e) => e.hint(),
             Self::Backup(e) => e.hint(),
-            Self::Delete(_) => None,
+            Self::Remove(e) => e.hint(),
             Self::Project(e) => e.hint(),
             Self::Select(e) => e.hint(),
             Self::Scope(e) => e.hint(),
@@ -73,6 +76,7 @@ impl Hint for Error {
             Self::Agents(e) => e.hint(),
             Self::Local(e) => e.hint(),
             Self::Promote(e) => e.hint(),
+            Self::Manifest(e) => e.hint(),
         }
     }
 }

@@ -38,7 +38,7 @@ pub enum Step {
 pub struct UndoLine {
     pub project: String,
     pub skill: String,
-    /// What the undone run had done to the folder: `created`, `updated` or `deleted`.
+    /// What the undone run had done to the folder: `created`, `updated` or `removed`.
     pub was: &'static str,
     pub step: Step,
 }

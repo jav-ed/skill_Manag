@@ -40,8 +40,8 @@ pub(crate) const ENTRIES: [Entry; 11] = [
     },
     Entry {
         label: "List",
-        blurb: "Every installed skill; filter, then sync or delete in place",
-        detail: "A searchable table of every skill installed across all your projects. Filter by name with /, select rows with space, then sync or delete the selection directly without leaving the screen.",
+        blurb: "Every installed skill; filter, then sync or remove in place",
+        detail: "A searchable table of every skill installed across all your projects. Filter by name with /, select rows with space, then sync or remove the selection directly without leaving the screen.",
         dest: Dest::Work(Mode::List),
     },
     Entry {
@@ -51,10 +51,10 @@ pub(crate) const ENTRIES: [Entry; 11] = [
         dest: Dest::Work(Mode::Skills),
     },
     Entry {
-        label: "Delete",
+        label: "Remove",
         blurb: "Nothing pre-selected; you pick, then confirm",
         detail: "Remove skills from projects. Nothing is pre-selected: you pick explicitly, then confirm before anything is removed. Supports removing from all matching projects at once.",
-        dest: Dest::Work(Mode::Delete),
+        dest: Dest::Work(Mode::Remove),
     },
     Entry {
         label: "Push",
@@ -82,8 +82,8 @@ pub(crate) const ENTRIES: [Entry; 11] = [
     },
     Entry {
         label: "History",
-        blurb: "Undo a sync, push or delete from the backups",
-        detail: "Every sync, push, add, init and delete that replaces or removes a skill folder keeps the old copy first. This page lists those runs, newest first. Pick one and confirm to put its folders back (a skill the run created goes again). Undoing is a run of its own, so you can undo the undo.",
+        blurb: "Undo a sync, push or remove from the backups",
+        detail: "Every sync, push, add, init and remove that replaces or removes a skill folder keeps the old copy first. This page lists those runs, newest first. Pick one and confirm to put its folders back (a skill the run created goes again). Undoing is a run of its own, so you can undo the undo.",
         dest: Dest::History,
     },
     Entry {

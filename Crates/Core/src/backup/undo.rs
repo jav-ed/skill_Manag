@@ -4,7 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::store::{Backups, Change, Entry, LoadedEntry, Run, RunKind, Subject};
+use super::Subject;
+use super::store::{Backups, Change, Entry, LoadedEntry, Run, RunKind};
 use super::tree::copy_tree;
 use super::undo_file::restore_file;
 use super::undo_vault::restore_vault_skill;
@@ -97,7 +98,7 @@ pub fn undo(
                 skill: entry.entry.skill.clone(),
                 path: match entry.entry.subject {
                     Subject::Skill => skill_path(&entry.entry.project, &entry.entry.skill),
-                    Subject::Agents | Subject::VaultSkill => {
+                    Subject::Agents | Subject::VaultSkill | Subject::Manifest => {
                         entry.entry.project.join(&entry.entry.skill)
                     }
                 },
@@ -150,7 +151,9 @@ fn restore(
     token: &str,
 ) -> Result<Undone, UndoError> {
     match entry.entry.subject {
-        Subject::Agents => return restore_file(entry, new_run, index, token),
+        Subject::Agents | Subject::Manifest => {
+            return restore_file(entry, new_run, index, token);
+        }
         Subject::VaultSkill => return restore_vault_skill(entry, new_run, index, token),
         Subject::Skill => {}
     }

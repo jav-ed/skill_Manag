@@ -75,10 +75,19 @@ impl Settings {
         &self.config
     }
 
+    /// The path of a project's skill list, relative to the project.
+    pub fn manifest_path(&self) -> PathBuf {
+        self.config
+            .manifest_path
+            .clone()
+            .unwrap_or_else(|| PathBuf::from(super::DEFAULT_MANIFEST_PATH))
+    }
+
     pub fn scan_options(&self) -> ScanOptions {
         ScanOptions {
             exclude_dirs: self.config.exclude_dirs.clone(),
             exclude_paths: self.config.exclude_paths.clone(),
+            manifest_path: Some(self.manifest_path()),
         }
     }
 }

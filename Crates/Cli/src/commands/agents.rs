@@ -152,7 +152,7 @@ fn write(command: &str, plan: &AgentsPlan, flags: &AgentsFlags) -> Result<Exit, 
     let finished = run.finish(&backups);
     for left in report.applied.iter().filter_map(|a| a.leftover.as_ref()) {
         output::warn_line(&format!(
-            "the update is done, but the old file {} could not be removed ({}); delete it by hand",
+            "the update is done, but the old file {} could not be removed ({}); remove it by hand",
             left.path.display(),
             left.reason
         ));

@@ -1,4 +1,4 @@
-//! The pane beside the list of the sync, push and delete pages: which projects the skill under the cursor
+//! The pane beside the list of the sync, push and remove pages: which projects the skill under the cursor
 //! is in, and which of them the run would change.
 
 use super::{Harness, world};
@@ -54,9 +54,9 @@ fn the_pane_has_three_views_and_keeps_the_open_one_while_the_cursor_moves() {
 }
 
 #[test]
-fn the_delete_pane_names_every_project_the_skill_would_go_from() {
+fn the_remove_pane_names_every_project_the_skill_would_go_from() {
     let mut ui = Harness::sized(world_with_current_copies(), 120, 30);
-    ui.open("Delete").wait_select();
+    ui.open("Remove").wait_select();
     ui.press('/').type_text("coding").code(Code::Enter);
 
     let screen = ui.screen();

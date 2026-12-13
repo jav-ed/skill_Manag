@@ -3,6 +3,7 @@
 mod common;
 
 use common::{bare, json_of, skillmirror};
+use predicates::prelude::*;
 use predicates::str::contains;
 use skillmirror_testkit::World;
 
@@ -106,6 +107,60 @@ fn adopting_takes_a_projects_skill_into_the_vault_and_the_project_stays_in_sync(
         .success()
         .stdout(contains("mine"))
         .stdout(contains("up to date"));
+}
+
+#[test]
+fn adopting_into_a_project_with_a_list_says_how_the_list_learns_the_name() {
+    let world = World::standard();
+    world.project_file("one/skillmirror.toml", "skills = [\"astro\"]\n");
+    let project = world.root().join("one");
+    let adopt = |name: &str| {
+        let mut cmd = skillmirror(&world);
+        cmd.args(["adopt", name, "--from"]).arg(&project);
+        cmd
+    };
+
+    adopt("local-only")
+        .assert()
+        .success()
+        .stdout(contains("does not name local-only yet"))
+        .stdout(contains("skillmirror add local-only --project"));
+    // The project is not touched by adopt: the list says what it said.
+    assert_eq!(
+        world.read("projects/one/skillmirror.toml"),
+        "skills = [\"astro\"]\n"
+    );
+    skillmirror(&world)
+        .args(["add", "local-only", "--yes", "--project"])
+        .arg(&project)
+        .assert()
+        .success();
+    // Before `add` the check called it extra; now the list names it and the check has no word about it.
+    skillmirror(&world)
+        .args(["check", "--project"])
+        .arg(&project)
+        .assert()
+        .stdout(contains("local-only").not());
+}
+
+#[test]
+fn adopting_a_local_skill_says_to_move_the_name_and_a_project_without_a_list_says_nothing() {
+    let world = World::standard();
+    world.project_file("one/skillmirror.toml", "local = [\"local-only\"]\n");
+    skillmirror(&world)
+        .args(["adopt", "local-only", "--from"])
+        .arg(world.root().join("one"))
+        .assert()
+        .success()
+        .stdout(contains("from `local` to `skills`"));
+
+    let plain = World::standard();
+    skillmirror(&plain)
+        .args(["adopt", "local-only", "--from"])
+        .arg(plain.root().join("one"))
+        .assert()
+        .success()
+        .stdout(contains("skill list").not());
 }
 
 #[test]

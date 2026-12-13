@@ -15,6 +15,7 @@ pub mod config;
 pub mod error;
 pub mod events;
 mod git;
+pub mod manifest;
 pub mod ops;
 pub mod plan;
 mod runid;
