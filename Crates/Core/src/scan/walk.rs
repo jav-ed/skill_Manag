@@ -10,8 +10,8 @@ use ignore::{WalkBuilder, WalkState};
 use super::prune::ScanFilter;
 use super::{ScanError, ScanIssue, ScanOptions};
 
-const AGENTS_DIR: &str = ".agents";
-const SKILLS_DIR: &str = "skills";
+pub(super) const AGENTS_DIR: &str = ".agents";
+pub(super) const SKILLS_DIR: &str = "skills";
 
 /// One `.agents/skills` directory and the project that owns it.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -19,7 +19,7 @@ pub(crate) use authoring::{
     AdoptArgs, ChangesArgs, MandatoryCommand, MandatoryEditArgs, NewArgs, PromoteArgs,
     VaultCommand, VaultInitArgs,
 };
-pub(crate) use install::{CheckArgs, InstallArgs};
+pub(crate) use install::{CheckArgs, InstallArgs, RefreshArgs};
 pub(crate) use settings::{
     ConfigCommand, ConfigManifestArgs, ConfigRootArgs, ConfigWebArgs, Switch, WebArgs,
 };
@@ -100,6 +100,8 @@ pub(crate) enum Command {
     Check(CheckArgs),
     /// Install the skills a project's list names (and the mandatory ones) from the vault, the latest versions
     Install(InstallArgs),
+    /// Pull the vault from its remote (fast-forward only), then install the skills a project's list names; with --dry-run the vault is not pulled
+    Refresh(RefreshArgs),
     /// Create a new project directory and install the mandatory skills plus a selection
     Init(InitArgs),
     /// Bring back what a run replaced or removed (undoing is a run too, so a second undo redoes it)
@@ -291,7 +293,7 @@ pub(crate) struct SelectArgs {
 }
 
 /// Flags shared by `add`, `install` and `init`.
-#[derive(Debug, Args)]
+#[derive(Debug, Clone, Args)]
 pub(crate) struct InstallFlags {
     /// Show what would be installed and write nothing
     #[arg(long)]

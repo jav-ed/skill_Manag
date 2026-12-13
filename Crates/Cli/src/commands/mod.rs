@@ -68,6 +68,7 @@ fn dispatch(cli: &Cli, command: &Command) -> Result<Exit, CliError> {
         Command::Add(args) => projects::install::add(cli, args),
         Command::Check(args) => inspect::list_check::run(cli, args),
         Command::Install(args) => projects::list_install::install(cli, args),
+        Command::Refresh(args) => projects::list_install::refresh(cli, args),
         Command::Init(args) => projects::install::init(cli, args),
         Command::Undo(args) => backup::run_undo(args),
         Command::History(args) => backup::run_history(args),

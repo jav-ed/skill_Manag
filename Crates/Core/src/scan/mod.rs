@@ -3,12 +3,14 @@
 mod error;
 mod links;
 mod prune;
+mod single;
 mod targets;
 mod walk;
 
 pub use error::{ScanError, ScanIssue};
 pub use links::{first_link_above, same_folder};
 pub use prune::{NOISE_DIRS, ScanOptions};
+pub use single::project_report;
 pub use targets::{Target, TargetSet, all_targets, push_targets, sync_targets};
 pub use walk::{ScanCounts, ScanReport, SkillsDir, scan, scan_with_progress};
 
