@@ -5,10 +5,11 @@ use skillmirror_core::manifest::{self, ManifestError};
 use skillmirror_core::ops::{self, Workspace};
 
 use super::install::{link_after, run_of};
-use crate::args::{Cli, InstallArgs};
+use crate::args::{Cli, InstallArgs, RefreshArgs};
 use crate::commands::context::load_settings;
 use crate::commands::pipeline::{Hooks, execute};
 use crate::exit::Exit;
+use crate::output;
 use crate::report::CliError;
 
 pub(in crate::commands) fn install(cli: &Cli, args: &InstallArgs) -> Result<Exit, CliError> {
@@ -36,4 +37,38 @@ pub(in crate::commands) fn install(cli: &Cli, args: &InstallArgs) -> Result<Exit
         list: None,
     };
     execute(plan, &[], &run_of(RunKind::Install, &args.flags), &hooks).map(|done| done.exit)
+}
+
+/// `refresh`: the vault first, then `install`. The pull is the only thing it adds, so what the vault holds
+/// is what the project gets; a vault that cannot be fast-forwarded stops the command before anything is installed.
+pub(in crate::commands) fn refresh(cli: &Cli, args: &RefreshArgs) -> Result<Exit, CliError> {
+    let settings = load_settings(cli)?;
+    let vault = settings.vault()?.value.clone();
+    if !args.flags.dry_run {
+        let (before, after) = skillmirror_core::pull_vault(&vault).map_err(|why| {
+            CliError::refused(
+                format!("the vault at {} could not be pulled: {why}", vault.display()),
+                "fix the vault with git (a remote, a clean fast-forward), or run `install` to use it as it is",
+            )
+        })?;
+        if !args.flags.json {
+            output::line(&if before == after {
+                format!("Vault {}: already up to date", vault.display())
+            } else {
+                format!(
+                    "Vault {}: {}..{}",
+                    vault.display(),
+                    &before[..7.min(before.len())],
+                    &after[..7.min(after.len())]
+                )
+            });
+        }
+    }
+    install(
+        cli,
+        &InstallArgs {
+            project: args.project.clone(),
+            flags: args.flags.clone(),
+        },
+    )
 }

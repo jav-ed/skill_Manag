@@ -2,8 +2,9 @@
 
 use skillmirror_core::config::{Dirs, EnvOverrides, Flags, Settings};
 use skillmirror_core::events::Event;
-use skillmirror_core::ops::{self, Located, Scope, Selection, Workspace, resolve};
-use skillmirror_core::scan::{ScanIssue, ScanReport};
+use skillmirror_core::manifest;
+use skillmirror_core::ops::{self, Located, Scope, ScopeError, Selection, Workspace, resolve};
+use skillmirror_core::scan::{ScanIssue, ScanReport, project_report};
 use skillmirror_tui::Launch;
 
 use crate::args::{Cli, ScopeArgs};
@@ -51,7 +52,25 @@ pub(super) struct Context {
 /// Opens the vault and scans the root. A person at a terminal sees a live line while it runs, unless
 /// `quiet` (the command prints JSON).
 pub(super) fn open(cli: &Cli, quiet: bool) -> Result<Context, CliError> {
+    open_for(cli, quiet, None)
+}
+
+/// Like `open`, but a named project is looked at alone: the root is not scanned, so it need not exist.
+/// That is how a machine whose root differs from the one in the vault config (g12) still works inside a repo.
+pub(super) fn open_for(
+    cli: &Cli,
+    quiet: bool,
+    project: Option<&std::path::Path>,
+) -> Result<Context, CliError> {
     let workspace = Workspace::open(load_settings(cli)?)?;
+    if let Some(project) = project {
+        let project = std::path::absolute(project)?;
+        ops::check_existing(&project)?;
+        let list = manifest::path_in(&project, &workspace.settings.manifest_path());
+        let report = project_report(&project, list.exists())
+            .ok_or(ScopeError::ProjectNotFound { path: project })?;
+        return Ok(Context { workspace, report });
+    }
     let line = ScanLine::start(quiet);
     let scanned = workspace.scan(&|event| line.hear(&event));
     line.clear();

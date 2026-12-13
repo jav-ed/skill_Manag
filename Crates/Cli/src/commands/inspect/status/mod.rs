@@ -4,7 +4,7 @@ mod agents;
 
 use skillmirror_core::ops;
 
-use crate::commands::context::{Context, open, scope_of};
+use crate::commands::context::{Context, open_for, scope_of};
 
 use crate::args::{Cli, StatusArgs};
 use crate::exit::Exit;
@@ -12,7 +12,7 @@ use crate::output::{self, ProjectRow, StatusJson, StatusSummary};
 use crate::report::CliError;
 
 pub(in crate::commands) fn run(cli: &Cli, args: &StatusArgs) -> Result<Exit, CliError> {
-    let Context { workspace, report } = open(cli, args.json)?;
+    let Context { workspace, report } = open_for(cli, args.json, args.scope.project.as_deref())?;
     let scope = scope_of(&workspace, &args.scope)?;
     let status = ops::status_scoped(&workspace, &report, &scope)?;
     if args.json {

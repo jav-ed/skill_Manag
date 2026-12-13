@@ -52,6 +52,10 @@ mandatory: [coding, doc-start]
 
 `push` finds every project that has a `.agents/skills/` folder (even an empty one) and installs the mandatory skills there, creating each skill folder that is missing and updating the ones that are present. A mandatory name the vault does not have is a hard error.
 
+## One repository on another machine
+
+A repository that was pulled on a second machine (a server) has its skill list from git and no skills, or skills from an older vault. Nothing runs by itself after the pull: the person goes into the repository and runs `skillmirror refresh`, which pulls the vault (fast-forward only) and installs what the list names. `skillmirror install` does the same without the pull. `status --project .` and `diff --project .` read that one project and need no scan root, because the `root:` in the vault config is the path of the machine the vault was made on; the whole-root commands (`status`, `sync`, `list`) need `SKILLMIRROR_ROOT` or `--root` there.
+
 ## Configuration
 
 - `~/.config/skillmirror/vault`: one line, the path of the vault.

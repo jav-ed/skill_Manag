@@ -3,13 +3,13 @@
 use skillmirror_core::ops::{self, DiffFilter};
 
 use crate::args::{Cli, DiffArgs};
-use crate::commands::context::{Context, open};
+use crate::commands::context::{Context, open_for};
 use crate::exit::Exit;
 use crate::output::{self, DiffJson};
 use crate::report::CliError;
 
 pub(in crate::commands) fn run(cli: &Cli, args: &DiffArgs) -> Result<Exit, CliError> {
-    let Context { workspace, report } = open(cli, args.json)?;
+    let Context { workspace, report } = open_for(cli, args.json, args.project.as_deref())?;
     if let Some(skill) = &args.skill {
         // A name the vault does not have is a mistake, not "no differences".
         ops::resolve_names(&workspace.vault, std::slice::from_ref(skill))?;

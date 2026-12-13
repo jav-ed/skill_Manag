@@ -24,3 +24,12 @@ pub(crate) struct InstallArgs {
     #[command(flatten)]
     pub(crate) flags: InstallFlags,
 }
+
+#[derive(Debug, Args)]
+pub(crate) struct RefreshArgs {
+    /// The project to install into (default: the current directory)
+    #[arg(long, value_name = "DIR")]
+    pub(crate) project: Option<PathBuf>,
+    #[command(flatten)]
+    pub(crate) flags: InstallFlags,
+}
