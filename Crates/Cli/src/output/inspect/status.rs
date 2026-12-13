@@ -3,14 +3,14 @@
 use std::path::PathBuf;
 
 use serde::Serialize;
-use skillmirror_core::ops::{Outdated, ProjectStatus, StatusReport};
+use skillmirror_core::ops::{Differs, ProjectStatus, StatusReport};
 
 use super::list_check::{explain, kind_name};
 use crate::output::human::{pad, plural};
 use crate::output::style::{ERROR, HEADER, MUTED, NAME, SUCCESS, WARNING};
 
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct OutdatedRow {
+pub(crate) struct DifferRow {
     skill: String,
     files_added: usize,
     files_changed: usize,
@@ -38,7 +38,7 @@ pub(crate) struct ProjectRow {
     /// `in_sync`, `drift` (sync or push would change something) or `problem` (only comparisons failed).
     status: &'static str,
     up_to_date: Vec<String>,
-    outdated: Vec<OutdatedRow>,
+    differs: Vec<DifferRow>,
     missing_mandatory: Vec<String>,
     /// Targets of the vault config whose link to `.agents/skills` is not made yet.
     missing_bridges: Vec<String>,
@@ -68,7 +68,7 @@ impl ProjectRow {
             project: project.project.clone(),
             status,
             up_to_date: project.up_to_date.clone(),
-            outdated: project.outdated.iter().map(outdated_row).collect(),
+            differs: project.differs.iter().map(differ_row).collect(),
             missing_mandatory: project.missing_mandatory.clone(),
             missing_bridges: project.missing_bridges.clone(),
             not_in_vault: project.not_in_vault.clone(),
@@ -102,8 +102,8 @@ fn problem_rows(problems: &[skillmirror_core::ops::Problem]) -> Vec<ProblemRow> 
         .collect()
 }
 
-fn outdated_row(o: &Outdated) -> OutdatedRow {
-    OutdatedRow {
+fn differ_row(o: &Differs) -> DifferRow {
+    DifferRow {
         skill: o.skill.clone(),
         files_added: o.added,
         files_changed: o.changed,
@@ -116,7 +116,7 @@ pub(crate) struct StatusSummary {
     projects: usize,
     in_sync: usize,
     drift: usize,
-    outdated_skills: usize,
+    differing_skills: usize,
     missing_mandatory: usize,
     missing_bridges: usize,
     list_problems: usize,
@@ -140,7 +140,7 @@ impl StatusSummary {
                 })
                 .count(),
             drift: report.drifting(),
-            outdated_skills: sum(|p| p.outdated.len()),
+            differing_skills: sum(|p| p.differs.len()),
             missing_mandatory: sum(|p| p.missing_mandatory.len()),
             missing_bridges: sum(|p| p.missing_bridges.len()),
             list_problems: sum(|p| p.list_issues.len()),
@@ -179,10 +179,10 @@ pub(crate) fn render_status(report: &StatusReport, show_all: bool) -> String {
             continue;
         }
         putln!(out, "\n{HEADER}● {}{HEADER:#}", project.project.display());
-        for o in &project.outdated {
+        for o in &project.differs {
             putln!(
                 out,
-                "  {WARNING}~{WARNING:#} {NAME}{}{NAME:#} {MUTED}outdated ({}){MUTED:#}",
+                "  {WARNING}~{WARNING:#} {NAME}{}{NAME:#} {MUTED}differs ({}){MUTED:#}",
                 pad(&o.skill),
                 file_counts(o)
             );
@@ -256,9 +256,15 @@ fn summary_parts(summary: &StatusSummary) -> Vec<String> {
     let mut parts = vec![format!("{} in sync", summary.in_sync)];
     if summary.drift > 0 {
         let mut why = vec![
+            // "3 skill folders differ", "1 skill folder differs": the verb follows the count.
             format!(
-                "{} outdated",
-                plural(summary.outdated_skills, "skill folder")
+                "{} {}",
+                plural(summary.differing_skills, "skill folder"),
+                if summary.differing_skills == 1 {
+                    "differs"
+                } else {
+                    "differ"
+                }
             ),
             format!("{} mandatory missing", summary.missing_mandatory),
         ];
@@ -296,7 +302,7 @@ fn problem_lines(out: &mut String, label: &str, problem: &skillmirror_core::ops:
     }
 }
 
-pub(in crate::output) fn file_counts(o: &Outdated) -> String {
+pub(in crate::output) fn file_counts(o: &Differs) -> String {
     let mut parts = Vec::new();
     for (count, what) in [
         (o.added, "added"),

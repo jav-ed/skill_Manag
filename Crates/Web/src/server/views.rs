@@ -41,7 +41,7 @@ pub(crate) struct SkillRow {
     /// Projects that have the skill and that equal the vault.
     pub(crate) current: usize,
     /// Projects whose copy differs.
-    pub(crate) outdated: usize,
+    pub(crate) differs: usize,
     /// Projects that should have it (mandatory) and do not.
     pub(crate) missing: usize,
     /// Projects where the comparison failed.
@@ -50,7 +50,7 @@ pub(crate) struct SkillRow {
 
 impl SkillRow {
     pub(crate) fn installed(&self) -> usize {
-        self.current + self.outdated
+        self.current + self.differs
     }
 }
 
@@ -85,8 +85,8 @@ fn rows(snapshot: &Snapshot, keep: impl Fn(&SkillRow) -> bool) -> Vec<SkillRow> 
         for name in &project.up_to_date {
             row_of(snapshot, &mut by_name, name).current += 1;
         }
-        for outdated in &project.outdated {
-            row_of(snapshot, &mut by_name, &outdated.skill).outdated += 1;
+        for differs in &project.differs {
+            row_of(snapshot, &mut by_name, &differs.skill).differs += 1;
         }
         for name in &project.missing_mandatory {
             row_of(snapshot, &mut by_name, name).missing += 1;

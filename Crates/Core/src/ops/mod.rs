@@ -47,7 +47,7 @@ pub use inspect::local::{
     local_changes, locate, project_at,
 };
 pub use inspect::report::{Cell, ReportData, report_data};
-pub use inspect::status::{Outdated, Problem, ProjectStatus, StatusReport, status, status_scoped};
+pub use inspect::status::{Differs, Problem, ProjectStatus, StatusReport, status, status_scoped};
 pub use projects::bridge::{
     Bridge, BridgeError, BridgeState, create as create_bridge, plan as plan_bridges,
     plan_project as plan_project_bridges,

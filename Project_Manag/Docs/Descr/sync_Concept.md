@@ -34,7 +34,7 @@ The vault must be a git repository. The files git tracks in the skill folder are
 
 ## Scan exclusions
 
-Built-in: `.git`, `node_modules`, `vendor`, `dist`, `build`, `out`, `target`, `.next`, `.nuxt`, `.venv`, `__pycache__`, `.tox`, `.pytest_cache`, `.cache`, `.turbo`, `.parcel-cache`. In `<vault>/config.yaml`:
+Built-in: `.git`, `node_modules`, `vendor`, `dist`, `build`, `out`, `target`, `.next`, `.nuxt`, `.venv`, `venv`, `site-packages`, `__pycache__`, `.tox`, `.pytest_cache`, `.cache`, `.turbo`, `.parcel-cache`. In `<vault>/config.yaml`:
 
 ```yaml
 exclude_paths:          # absolute, or relative to the root; skipped with everything below

@@ -62,7 +62,7 @@ function check(ok, what) {
   // A project opens and sends you to the sync page with it chosen.
   await page.click(".project >> nth=1 >> .project-head");
   await page.waitForSelector(".project-body");
-  check((await page.textContent(".project-body")).includes("outdated"), "a project opens with what is outdated in it");
+  check((await page.textContent(".project-body")).includes("differs"), "a project opens with what differs in it");
   await page.click("text=Sync this project");
   await page.waitForSelector("select");
   check(new URL(page.url()).pathname === "/sync" && new URL(page.url()).searchParams.has("project"), "the button goes to sync with the project in the address");
@@ -92,7 +92,7 @@ function check(ok, what) {
   check(read("projects/one/.agents/skills/coding/SKILL.md").includes("v2"), "the skill was written in project one");
   check(read("projects/one/.agents/skills/astro/SKILL.md").includes("v1"), "the skill that was not ticked was left alone");
   await page.waitForFunction(() => document.querySelector("table.skills tbody tr")?.textContent.includes("up to date"));
-  check(true, "the table above the result looks at the disk again, so coding is no longer outdated");
+  check(true, "the table above the result looks at the disk again, so coding no longer differs");
   await shot("applied");
   await page.click(".panel >> text=Done");
 

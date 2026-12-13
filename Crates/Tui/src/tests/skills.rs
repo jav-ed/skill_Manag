@@ -196,7 +196,7 @@ fn top_level_skills_come_first_then_the_groups() {
 }
 
 #[test]
-fn a_mandatory_skill_that_is_outdated_lists_each_project_once() {
+fn a_mandatory_skill_that_differs_lists_each_project_once() {
     let mut ui = Harness::sized(world(), 120, 30);
     ui.open("Skills").wait_select();
     let item = &work_of(&ui).items[0];

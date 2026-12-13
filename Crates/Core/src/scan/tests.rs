@@ -48,6 +48,8 @@ fn noise_and_excluded_directories_are_pruned() {
     let tree = TempTree::new();
     skill(&tree, "keep", "coding");
     skill(&tree, "node_modules/x", "coding");
+    skill(&tree, "Venv/lib/python3.12/site-packages/typer", "coding");
+    skill(&tree, "env/venv/x", "coding");
     skill(&tree, "deep/build/x", "coding");
     skill(&tree, "fixtures/one", "coding");
     skill(&tree, "fixtures/two", "coding");

@@ -15,9 +15,9 @@ The JSON API of `skillmirror web`: the contract between the Rust server (`Crates
 | `GET` | Answer |
 |---|---|
 | `/api/session` | `{allow_write, version}` |
-| `/api/overview` | `{at, vault, root, projects[], in_sync, drift, problems, issues[]}`; a project is `{path, label, state: in_sync\|drift\|problem, current, outdated[{skill, added, changed, removed}], missing[], missing_links[], not_in_vault[], problems[{name, message, hint}], link_problems[{name, message, hint}]}`; an issue is `{path, message}` |
-| `/api/skills/sync`, `/api/skills/push` | `{rows[], projects[{path, label}]}`; a row is `{name, group, mandatory, current, outdated, missing, problems}`. Sync: skills a project has and the vault knows; push: the mandatory skills |
-| `/api/vault` | `{skills[], foreign[]}`; a skill is `{name, group, mandatory, description, header_problem, files[], untracked[], profiles[], projects[{project, state: current\|outdated\|missing\|not_in_vault\|problem, detail}]}`; `foreign` holds folders that projects have and the vault does not |
+| `/api/overview` | `{at, vault, root, projects[], in_sync, drift, problems, issues[]}`; a project is `{path, label, state: in_sync\|drift\|problem, current, differs[{skill, added, changed, removed}], missing[], missing_links[], not_in_vault[], problems[{name, message, hint}], link_problems[{name, message, hint}]}`; an issue is `{path, message}` |
+| `/api/skills/sync`, `/api/skills/push` | `{rows[], projects[{path, label}]}`; a row is `{name, group, mandatory, current, differs, missing, problems}`. Sync: skills a project has and the vault knows; push: the mandatory skills |
+| `/api/vault` | `{skills[], foreign[]}`; a skill is `{name, group, mandatory, description, header_problem, files[], untracked[], profiles[], projects[{project, state: current\|differs\|missing\|not_in_vault\|problem, detail}]}`; `foreign` holds folders that projects have and the vault does not |
 | `/api/history` | `{runs[{id, date, command, skills, projects, error}]}`, newest first |
 | `/api/doctor` | `{findings[{severity: note\|warning\|error, check, subject, message, hint}]}` |
 | `/api/settings` | `{vault: {path, source}\|null, root, mandatory[], targets[], exclude_dirs[], exclude_paths[], profiles[{name, description}], allow_write}` |

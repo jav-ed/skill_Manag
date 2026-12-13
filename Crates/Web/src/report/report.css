@@ -35,7 +35,7 @@ table.matrix thead th { position: sticky; top: 0; background: var(--panel); heig
 table.matrix thead th span { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: normal; font-size: 12px; }
 table.matrix th.skill { position: sticky; left: 0; background: var(--panel); text-align: left; z-index: 2; font-weight: normal; }
 table.matrix td a { display: block; text-decoration: none; }
-.current { color: var(--ok); } .outdated { color: var(--warn); font-weight: bold; } .missing { color: var(--warn); }
+.current { color: var(--ok); } .differs { color: var(--warn); font-weight: bold; } .missing { color: var(--warn); }
 .notinvault { color: var(--muted); } .problem { color: var(--bad); font-weight: bold; } .absent { color: var(--border); }
 .badge { font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; margin-left: 6px; color: var(--muted); }
 .legend { color: var(--muted); font-size: 13px; margin: 6px 0; }

@@ -41,7 +41,7 @@ fn world() -> (TempTree, Workspace) {
             "projects/a/.agents/skills/tmux/SKILL.md",
             &header("tmux", "Terminals"),
         ),
-        // b: astro outdated, a skill the vault lacks, no tmux
+        // b: astro differs, a skill the vault lacks, no tmux
         ("projects/b/.agents/skills/astro/SKILL.md", "old astro\n"),
         ("projects/b/.agents/skills/local-only/SKILL.md", "mine\n"),
         // b keeps its own Claude skills in a real folder, so the link cannot be made there
@@ -134,9 +134,9 @@ fn each_installed_skill_has_a_cell_and_absent_skills_have_none() {
         !data.cells.contains_key(&("coding".into(), b)),
         "not installed, not mandatory: no cell"
     );
-    let Some(Cell::Outdated(files)) = data.cells.get(&("astro".into(), b)) else {
+    let Some(Cell::Differs(files)) = data.cells.get(&("astro".into(), b)) else {
         panic!(
-            "astro in b is outdated: {:?}",
+            "astro in b is differs: {:?}",
             data.cells.get(&("astro".into(), b))
         );
     };

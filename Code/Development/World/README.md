@@ -19,8 +19,8 @@ The vault `~/skills` is a git repository with three commits, so a project can ho
 | Project | What it stands for | What the tool must say |
 | --- | --- | --- |
 | `atlas-api` | everything current, the `.claude/skills` link in place, a fixture project below `testdata` | in sync, `AGENTS.md` current, the fixture is not listed |
-| `docs-site` | `coding` one version behind, a skill only this project has, one mandatory skill missing, no `AGENTS.md` | outdated, `behind` and `new` in `changes`, mandatory missing, `AGENTS.md` missing |
-| `infra` | `coding` edited here (a line the vault never had), a skill only this project has, an `AGENTS.md` block edited by hand | outdated, `edited` and `new` in `changes`, `AGENTS.md` edited |
+| `docs-site` | `coding` one version behind, a skill only this project has, one mandatory skill missing, no `AGENTS.md` | differs, `behind` and `new` in `changes`, mandatory missing, `AGENTS.md` missing |
+| `infra` | `coding` edited here (a line the vault never had), a skill only this project has, an `AGENTS.md` block edited by hand | differs, `edited` and `new` in `changes`, `AGENTS.md` edited |
 | `lumen-app` | all skills current, an `AGENTS.md` block written from the first text | `AGENTS.md` outdated |
 | `orbit` | an empty skills folder, an `AGENTS.md` of its own without a block | all mandatory skills missing, `AGENTS.md` without a block |
 

@@ -14,7 +14,7 @@ pub enum Cell {
     /// Installed and equal to the vault.
     Current,
     /// Installed and different; the files that differ, as diffs.
-    Outdated(Vec<FileDiff>),
+    Differs(Vec<FileDiff>),
     /// Mandatory and not installed.
     MissingMandatory,
     /// Installed, but the vault has no such skill.
@@ -67,11 +67,11 @@ pub fn report_data(workspace: &Workspace, scan: &ScanReport) -> Result<ReportDat
         for skill in project.up_to_date {
             cells.insert((skill, index), Cell::Current);
         }
-        for outdated in project.outdated {
+        for differs in project.differs {
             let files = diffs
-                .remove(&(outdated.skill.clone(), project.project.clone()))
+                .remove(&(differs.skill.clone(), project.project.clone()))
                 .unwrap_or_default();
-            cells.insert((outdated.skill, index), Cell::Outdated(files));
+            cells.insert((differs.skill, index), Cell::Differs(files));
         }
         for skill in project.missing_mandatory {
             cells.insert((skill, index), Cell::MissingMandatory);

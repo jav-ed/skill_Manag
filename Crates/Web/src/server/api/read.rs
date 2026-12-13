@@ -34,7 +34,7 @@ pub(crate) async fn session(State(state): Shared) -> Json<SessionView> {
 }
 
 #[derive(Serialize)]
-struct Outdated {
+struct Differs {
     skill: String,
     added: usize,
     changed: usize,
@@ -55,7 +55,7 @@ struct ProjectView {
     /// `in_sync`, `drift` or `problem`.
     state: &'static str,
     current: usize,
-    outdated: Vec<Outdated>,
+    differs: Vec<Differs>,
     missing: Vec<String>,
     missing_links: Vec<String>,
     not_in_vault: Vec<String>,
@@ -109,10 +109,10 @@ pub(crate) async fn overview(State(state): Shared) -> Result<Json<OverviewView>,
                     "in_sync"
                 },
                 current: p.up_to_date.len(),
-                outdated: p
-                    .outdated
+                differs: p
+                    .differs
                     .iter()
-                    .map(|o| Outdated {
+                    .map(|o| Differs {
                         skill: o.skill.clone(),
                         added: o.added,
                         changed: o.changed,
@@ -163,7 +163,7 @@ struct SkillRowView {
     group: String,
     mandatory: bool,
     current: usize,
-    outdated: usize,
+    differs: usize,
     missing: usize,
     problems: usize,
 }
@@ -190,7 +190,7 @@ fn skills_view(snapshot: &Snapshot, rows: Vec<SkillRow>) -> SkillsView {
                 group: r.group,
                 mandatory: r.mandatory,
                 current: r.current,
-                outdated: r.outdated,
+                differs: r.differs,
                 missing: r.missing,
                 problems: r.problems,
             })

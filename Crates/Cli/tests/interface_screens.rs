@@ -184,7 +184,7 @@ fn skills_browses_the_vault_with_a_card_and_writes_nothing() {
     term.wait_for("Vault — 3 skills");
     term.send("/astro\r");
     term.wait_for("Vault — 1 matching");
-    term.wait_for("outdated (2 files)");
+    term.wait_for("differs (2 files)");
     term.wait_for("files (2): SKILL.md, ref.md");
     // Space and enter have nothing to select or to run here.
     term.send(" \r");

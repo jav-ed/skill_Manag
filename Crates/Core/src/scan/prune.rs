@@ -5,8 +5,8 @@ use std::path::{Component, Path, PathBuf};
 
 use super::ScanError;
 
-/// Directory names that are never worth descending into: version control, dependency trees, build output, caches.
-pub const NOISE_DIRS: [&str; 16] = [
+/// Directory names that are never worth descending into: version control, dependency trees, build output, caches, Python environments.
+pub const NOISE_DIRS: [&str; 18] = [
     ".git",
     "node_modules",
     "vendor",
@@ -17,6 +17,9 @@ pub const NOISE_DIRS: [&str; 16] = [
     ".next",
     ".nuxt",
     ".venv",
+    "venv",
+    // Whatever a Python environment is called, its packages land here; a package that ships a `.agents` folder is not a project.
+    "site-packages",
     "__pycache__",
     ".tox",
     ".pytest_cache",

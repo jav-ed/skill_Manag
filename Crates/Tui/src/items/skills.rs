@@ -77,7 +77,7 @@ fn states_by_skill(session: &Session) -> BTreeMap<&str, Vec<InProject<'_>>> {
 pub(crate) fn in_project(state: &TargetState) -> InProject<'_> {
     let (text, tone) = match &state.state {
         State::Same => ("up to date".to_string(), Tone::Quiet),
-        State::Update(n) => (format!("outdated ({})", plural(*n, "file")), Tone::Change),
+        State::Update(n) => (format!("differs ({})", plural(*n, "file")), Tone::Change),
         State::Create(_) => ("mandatory, not installed".to_string(), Tone::Change),
         State::Failed(message) => (
             message.lines().next().unwrap_or_default().to_string(),

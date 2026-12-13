@@ -14,7 +14,7 @@ use crate::scan::ScanReport;
 
 /// A skill the project has, whose folder differs from the vault. The counts are files.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Outdated {
+pub struct Differs {
     pub skill: String,
     pub added: usize,
     pub changed: usize,
@@ -33,7 +33,7 @@ pub struct Problem {
 pub struct ProjectStatus {
     pub project: PathBuf,
     pub up_to_date: Vec<String>,
-    pub outdated: Vec<Outdated>,
+    pub differs: Vec<Differs>,
     /// Mandatory skills the project does not have; `push` would install them.
     pub missing_mandatory: Vec<String>,
     /// Installed folders the vault has no skill for; `sync` leaves them alone.
@@ -56,7 +56,7 @@ impl ProjectStatus {
         Self {
             project,
             up_to_date: Vec::new(),
-            outdated: Vec::new(),
+            differs: Vec::new(),
             missing_mandatory: Vec::new(),
             not_in_vault: Vec::new(),
             missing_bridges: Vec::new(),
@@ -69,7 +69,7 @@ impl ProjectStatus {
 
     fn limit_to(&mut self, scope: &Scope) {
         self.up_to_date.retain(|s| scope.keeps(s));
-        self.outdated.retain(|o| scope.keeps(&o.skill));
+        self.differs.retain(|o| scope.keeps(&o.skill));
         self.missing_mandatory.retain(|s| scope.keeps(s));
         self.not_in_vault.retain(|s| scope.keeps(s));
         self.failed.retain(|p| scope.keeps(&p.skill));
@@ -90,7 +90,7 @@ impl ProjectStatus {
 
     fn is_empty(&self) -> bool {
         self.up_to_date.is_empty()
-            && self.outdated.is_empty()
+            && self.differs.is_empty()
             && self.missing_mandatory.is_empty()
             && self.not_in_vault.is_empty()
             && self.failed.is_empty()
@@ -99,7 +99,7 @@ impl ProjectStatus {
     /// Whether `sync`, `push` or `install` would change something here, or the skill list is not right. A skill
     /// the vault lacks is no drift: nothing the tool does could fix it.
     pub fn drifts(&self) -> bool {
-        !self.outdated.is_empty()
+        !self.differs.is_empty()
             || !self.missing_mandatory.is_empty()
             || !self.missing_bridges.is_empty()
             || !self.list_issues.is_empty()
@@ -147,7 +147,7 @@ pub fn status(workspace: &Workspace, report: &ScanReport) -> Result<StatusReport
         let skill = entry.target.skill;
         match entry.result {
             Ok(plan) if plan.kind == PlanKind::Unchanged => status.up_to_date.push(skill),
-            Ok(plan) => status.outdated.push(outdated(skill, &plan)),
+            Ok(plan) => status.differs.push(differs(skill, &plan)),
             Err(error) => status.failed.push(problem(skill, &error)),
         }
     }
@@ -158,7 +158,7 @@ pub fn status(workspace: &Workspace, report: &ScanReport) -> Result<StatusReport
         let skill = entry.target.skill;
         let known = |status: &ProjectStatus| {
             status.up_to_date.contains(&skill)
-                || status.outdated.iter().any(|o| o.skill == skill)
+                || status.differs.iter().any(|o| o.skill == skill)
                 || status.failed.iter().any(|f| f.skill == skill)
         };
         match entry.result {
@@ -198,7 +198,7 @@ pub fn status(workspace: &Workspace, report: &ScanReport) -> Result<StatusReport
     for status in &mut projects {
         status.missing_bridges.sort();
         status.up_to_date.sort();
-        status.outdated.sort_by(|a, b| a.skill.cmp(&b.skill));
+        status.differs.sort_by(|a, b| a.skill.cmp(&b.skill));
         status.missing_mandatory.sort();
         status.not_in_vault.sort();
         status.failed.sort_by(|a, b| a.skill.cmp(&b.skill));
@@ -257,7 +257,7 @@ fn at<'a>(
     position.get(project).and_then(|i| projects.get_mut(*i))
 }
 
-fn outdated(skill: String, plan: &SkillPlan) -> Outdated {
+fn differs(skill: String, plan: &SkillPlan) -> Differs {
     let count =
         |wanted: fn(ChangeKind) -> bool| plan.changes.iter().filter(|c| wanted(c.kind)).count();
     // A folder that goes is counted by the files below it, not once more for itself.
@@ -271,7 +271,7 @@ fn outdated(skill: String, plan: &SkillPlan) -> Outdated {
                 .any(|other| other != *path && other.starts_with(path))
         })
         .count();
-    Outdated {
+    Differs {
         skill,
         added: count(|kind| kind == ChangeKind::Added),
         changed: count(|kind| kind != ChangeKind::Added),

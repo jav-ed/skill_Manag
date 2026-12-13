@@ -98,7 +98,7 @@ fn counts(data: &ReportData) -> Markup {
             span { (data.skills.len()) " skills in the vault" }
             span { (data.projects.len()) " projects" }
             span { (count(|c| matches!(c, Cell::Current))) " up to date" }
-            span { (count(|c| matches!(c, Cell::Outdated(_)))) " outdated" }
+            span { (count(|c| matches!(c, Cell::Differs(_)))) " differ from the vault" }
             span { (count(|c| matches!(c, Cell::MissingMandatory))) " mandatory missing" }
             span { (count(|c| matches!(c, Cell::Problem { .. }))) " problems" }
         }

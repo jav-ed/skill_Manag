@@ -74,8 +74,8 @@ fn words(cell: &Cell) -> Markup {
     html! {
         @match cell {
             Cell::Current => span.current { "up to date" },
-            Cell::Outdated(files) => span.outdated {
-                "outdated, " (files.len()) @if files.len() == 1 { " file differs" } @else { " files differ" }
+            Cell::Differs(files) => span.differs {
+                "differs from the vault: " (files.len()) @if files.len() == 1 { " file" } @else { " files" }
             },
             Cell::MissingMandatory => span.missing { "mandatory, not installed" },
             Cell::NotInVault => span.notinvault { "not in the vault" },
@@ -88,7 +88,7 @@ fn words(cell: &Cell) -> Markup {
 }
 
 fn changes(cell: &Cell, number: usize, project: usize) -> Markup {
-    let Cell::Outdated(files) = cell else {
+    let Cell::Differs(files) = cell else {
         return html! {};
     };
     let added: usize = files.iter().map(|f| f.added_lines).sum();

@@ -74,7 +74,7 @@ Global options on every command: `--vault <DIR>`, `--root <DIR>`. No subcommand:
 | `report [-o FILE] [--open]` | Writes one self-contained HTML report: matrix, vault tree, skill cards with diffs, filter, dark mode (contract Q50) |
 | `bridge [--dry-run] [--yes] [--all] [--json]` | Links `.claude/skills` to `../.agents/skills` in every project where the vault config lists `targets: [claude]`; never replaces anything; `add` and `init` do it for their project (contract Q44) |
 | `diff [SKILL] [--project DIR] [--stat] [--json]` | Read-only: the lines a sync would bring in and take away, per file (contract Q42) |
-| `status [SKILL]... [--group P] [--profile N] [--project DIR] [--all] [--json]` | Read-only: how every project stands against the vault (outdated, mandatory missing, not in the vault, failed); exit like `--check` (contract Q41) |
+| `status [SKILL]... [--group P] [--profile N] [--project DIR] [--all] [--json]` | Read-only: how every project stands against the vault (differs from the vault, mandatory missing, not in the vault, failed); exit like `--check` (contract Q41) |
 | `add [SKILL]... [--group P] [--profile N] [--project DIR] [--dry-run] [-y] [--json]` | Install skills, groups or profiles into an existing project |
 | `init <DIR> [SKILL]... [--group] [--profile] [--no-git] [--no-scaffold] [--no-mandatory] [--no-agents-md] ...` | Create a project directory (git repository on `main`, mandatory skills plus a selection, AGENTS.md, doc-start scaffold; Q70) |
 | `agents status [--project DIR] [--all] [--json]` | Read-only: the AGENTS.md of every project (current, outdated, edited, missing, no block, broken, problem); exit 1 when any is not current, 4 for a file it cannot use (contract Q57 to Q59) |

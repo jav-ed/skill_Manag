@@ -163,8 +163,8 @@ fn status_of_one_skill_lists_that_skill_and_its_summary_counts_it_alone() {
 
     let rows = doc["projects"].as_array().unwrap();
     assert_eq!(rows.len(), 1, "only project one has astro: {doc}");
-    assert_eq!(rows[0]["outdated"][0]["skill"], "astro");
-    assert_eq!(doc["summary"]["outdated_skills"], 1);
+    assert_eq!(rows[0]["differs"][0]["skill"], "astro");
+    assert_eq!(doc["summary"]["differing_skills"], 1);
     assert_eq!(doc["summary"]["missing_mandatory"], 0);
 }
 

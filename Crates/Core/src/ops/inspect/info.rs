@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use crate::ops::{
-    Outdated, Problem, Scope, SelectError, Selection, Workspace, resolve, status_scoped,
+    Differs, Problem, Scope, SelectError, Selection, Workspace, resolve, status_scoped,
 };
 use crate::scan::ScanReport;
 use crate::vault::{Skill, read_header};
@@ -59,7 +59,7 @@ pub fn skill_info(workspace: &Workspace, skill: &Skill) -> SkillInfo {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SkillState {
     Current,
-    Outdated(Outdated),
+    Differs(Differs),
     /// Mandatory and not installed.
     MissingMandatory,
     /// Installed, but the vault has no such skill.
@@ -92,7 +92,7 @@ impl SkillDetail {
         self.projects.iter().any(|p| {
             matches!(
                 p.state,
-                SkillState::Outdated(_) | SkillState::MissingMandatory
+                SkillState::Differs(_) | SkillState::MissingMandatory
             )
         })
     }
@@ -125,9 +125,9 @@ pub fn skill_detail(
         projects.extend(project.up_to_date.iter().map(|_| at(SkillState::Current)));
         projects.extend(
             project
-                .outdated
+                .differs
                 .iter()
-                .map(|o| at(SkillState::Outdated(o.clone()))),
+                .map(|o| at(SkillState::Differs(o.clone()))),
         );
         projects.extend(
             project

@@ -52,14 +52,14 @@ async fn the_overview_has_every_project_with_what_differs() {
     let one = projects.iter().find(|p| p["label"] == "one").unwrap();
     assert_eq!(one["state"], "drift");
     assert!(one["path"].as_str().unwrap().ends_with("/projects/one"));
-    let outdated: Vec<&str> = one["outdated"]
+    let differs: Vec<&str> = one["differs"]
         .as_array()
         .unwrap()
         .iter()
         .map(|o| o["skill"].as_str().unwrap())
         .collect();
-    assert_eq!(outdated, ["astro", "coding"]);
-    let astro = &one["outdated"][0];
+    assert_eq!(differs, ["astro", "coding"]);
+    let astro = &one["differs"][0];
     assert_eq!(
         (astro["added"].as_u64(), astro["changed"].as_u64()),
         (Some(1), Some(1))
@@ -114,7 +114,7 @@ async fn the_sync_skills_are_the_ones_a_project_has_and_the_vault_knows() {
         "top-level skills first, then groups; no local-only"
     );
     let coding = &view["rows"][0];
-    assert_eq!(coding["outdated"], 2);
+    assert_eq!(coding["differs"], 2);
     assert_eq!(coding["mandatory"], true);
     assert_eq!(view["rows"][1]["group"], "web");
     let labels: Vec<&str> = view["projects"]
@@ -171,11 +171,7 @@ async fn the_vault_lists_every_skill_with_its_card_and_the_foreign_folders_apart
         .collect();
     assert_eq!(
         states,
-        [
-            ("one", "outdated"),
-            ("three", "missing"),
-            ("two", "outdated")
-        ]
+        [("one", "differs"), ("three", "missing"), ("two", "differs")]
     );
     let astro = &skills[2];
     assert_eq!(astro["group"], "web");

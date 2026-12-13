@@ -39,7 +39,7 @@ fn data() -> ReportData {
     cells.insert(("coding".to_string(), 0), Cell::Current);
     cells.insert(
         ("astro".to_string(), 1),
-        Cell::Outdated(vec![changed(
+        Cell::Differs(vec![changed(
             "--- a/SKILL.md\n+++ b/SKILL.md\n@@ -1 +1 @@\n-old\n+new\n",
         )]),
     );
@@ -110,7 +110,7 @@ fn every_value_is_escaped() {
     );
     data.cells.insert(
         ("astro".to_string(), 0),
-        Cell::Outdated(vec![changed(&format!("--\n--\n+{evil}\n-<img src=x>\n"))]),
+        Cell::Differs(vec![changed(&format!("--\n--\n+{evil}\n-<img src=x>\n"))]),
     );
 
     let html = page(&data);
@@ -133,7 +133,7 @@ fn the_matrix_has_a_cell_for_every_skill_and_project() {
     let matrix = &matrix[..matrix.find("</table>").unwrap()];
     // Three skills and one folder the vault lacks, two projects each.
     assert_eq!(matrix.matches("<td").count(), 4 * 2, "{matrix}");
-    for class in ["current", "outdated", "missing", "notinvault", "absent"] {
+    for class in ["current", "differs", "missing", "notinvault", "absent"] {
         assert!(matrix.contains(&format!("class=\"{class}\"")), "{class}");
     }
     assert_eq!(
@@ -144,7 +144,7 @@ fn the_matrix_has_a_cell_for_every_skill_and_project() {
 }
 
 #[test]
-fn an_outdated_cell_links_to_its_diff_and_the_diff_is_coloured() {
+fn a_differing_cell_links_to_its_diff_and_the_diff_is_coloured() {
     let html = page(&data());
 
     // astro is the third skill (index 2) and project two is index 1.
@@ -165,7 +165,7 @@ fn a_long_diff_is_cut_and_says_so() {
     let lines = numbered.join("\n") + "\n";
     data.cells.insert(
         ("astro".to_string(), 1),
-        Cell::Outdated(vec![changed(&format!("--\n--\n{lines}"))]),
+        Cell::Differs(vec![changed(&format!("--\n--\n{lines}"))]),
     );
 
     let html = page(&data);
@@ -273,13 +273,13 @@ fn projects_are_named_below_the_root_and_by_their_last_parts_elsewhere() {
 fn one_differing_file_is_singular() {
     let html = page(&data());
 
-    assert!(html.contains("outdated, 1 file differs"), "{html}");
+    assert!(html.contains("differs from the vault: 1 file"), "{html}");
     let mut data = data();
     data.cells.insert(
         ("astro".to_string(), 1),
-        Cell::Outdated(vec![changed("--\n--\n+a\n"), changed("--\n--\n+b\n")]),
+        Cell::Differs(vec![changed("--\n--\n+a\n"), changed("--\n--\n+b\n")]),
     );
-    assert!(page(&data).contains("outdated, 2 files differ"));
+    assert!(page(&data).contains("differs from the vault: 2 files"));
 }
 
 #[test]

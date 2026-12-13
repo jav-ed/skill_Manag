@@ -30,7 +30,7 @@ pub(in crate::ops) fn built(mandatory: &str, extra: &str) -> TempTree {
         // a: everything current
         ("projects/a/.agents/skills/coding/SKILL.md", "coding v2"),
         ("projects/a/.agents/skills/tmux/SKILL.md", "tmux v2"),
-        // b: outdated astro (one changed file, one added, one stray file), a skill the vault lacks
+        // b: differs astro (one changed file, one added, one stray file), a skill the vault lacks
         ("projects/b/.agents/skills/astro/SKILL.md", "astro v1"),
         ("projects/b/.agents/skills/astro/stray/notes.md", "mine"),
         ("projects/b/.agents/skills/local-only/SKILL.md", "mine"),
@@ -86,8 +86,8 @@ fn every_project_with_a_skills_directory_is_listed_with_what_differs() {
     let b = project(&report, "b");
     assert_eq!(names(&b.up_to_date), ["tmux"]);
     assert_eq!(
-        b.outdated,
-        [Outdated {
+        b.differs,
+        [Differs {
             skill: "astro".to_string(),
             added: 1,
             changed: 1,
