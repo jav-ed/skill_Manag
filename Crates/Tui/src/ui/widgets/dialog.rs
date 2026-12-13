@@ -29,7 +29,7 @@ pub(in crate::ui) fn draw(
     area: Rect,
 ) {
     let (verb, color) = match pending.kind {
-        Kind::Delete => ("Delete", theme::ERROR),
+        Kind::Remove => ("Remove", theme::ERROR),
         Kind::Agents => ("Write", theme::ACCENT),
         Kind::Sync => ("Sync", theme::ACCENT),
         Kind::Push => ("Push", theme::ACCENT),
@@ -70,6 +70,7 @@ fn body(pending: &Pending) -> Vec<Line<'static>> {
     let Some(preview) = &pending.preview else {
         return vec![
             Line::raw("The selected skills are removed from all matching projects."),
+            Line::raw("Where a project has a skill list, the names go out of it too."),
             Line::raw("A copy is kept first: History (or skillmirror undo) puts it back."),
         ];
     };
@@ -113,6 +114,13 @@ fn body(pending: &Pending) -> Vec<Line<'static>> {
         lines.push(Line::raw(format!(
             "Also writes AGENTS.md, from {}.",
             plan.source.describe()
+        )));
+    }
+    for edit in &pending.list {
+        lines.push(Line::raw(format!(
+            "Skill list {}: {}.",
+            edit.rel().display(),
+            crate::jobs::list::changes(edit)
         )));
     }
     lines.push(Line::raw(format!(

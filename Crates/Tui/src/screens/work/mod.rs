@@ -1,4 +1,4 @@
-//! State of the selection screens (sync, push, delete, list): phases, selection and filter.
+//! State of the selection screens (sync, push, remove, list): phases, selection and filter.
 
 mod keys;
 mod mouse;
@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use skillmirror_core::agents::AgentsPlan;
-use skillmirror_core::ops::Repo;
+use skillmirror_core::ops::{ListEdit, Repo};
 use skillmirror_core::plan::Plan;
 use skillmirror_core::scan::Target;
 use tui_input::Input as TextInput;
@@ -43,7 +43,7 @@ pub(crate) struct Pending {
     /// How many skills (rows) the targets belong to.
     pub(crate) skills: usize,
     /// What a sync or push will write. The run applies exactly this plan, so a folder edited after it
-    /// was made fails instead of being overwritten. A delete has none.
+    /// was made fails instead of being overwritten. A remove has none.
     pub(crate) plan: Option<Plan>,
     /// The numbers and names the confirmation page shows, worked out with the plan so that drawing
     /// never has to look at the disk.
@@ -52,6 +52,8 @@ pub(crate) struct Pending {
     pub(crate) install: Option<Install>,
     /// What the Agents page will write, worked out like the plan above.
     pub(crate) agents: Option<Box<AgentsPlan>>,
+    /// What add and init write into the skill list of the project, worked out with the plan.
+    pub(crate) list: Box<[ListEdit]>,
 }
 
 // The plan is a large value without equality; it only matters whether there is one.
@@ -63,6 +65,7 @@ impl PartialEq for Pending {
             && self.install == other.install
             && self.plan.is_some() == other.plan.is_some()
             && self.agents.is_some() == other.agents.is_some()
+            && self.list.len() == other.list.len()
     }
 }
 
@@ -224,7 +227,7 @@ impl Work {
     }
 
     /// The targets of every selected row that is visible, in row order. A row the filter hides stays
-    /// selected for when the filter is cleared, but no key acts on it: the page never lets a delete
+    /// selected for when the filter is cleared, but no key acts on it: the page never lets a remove
     /// reach a skill the user cannot see.
     pub(crate) fn pending(&self, kind: Kind) -> Option<Pending> {
         let mut chosen: Vec<usize> = self
@@ -256,6 +259,7 @@ impl Work {
             preview: None,
             install,
             agents: None,
+            list: Box::default(),
         })
     }
 
@@ -272,7 +276,7 @@ impl Work {
             Mode::Push => {
                 "No mandatory skills configured in vault config, or no opted-in projects found."
             }
-            Mode::Delete | Mode::List => "No skills found in any project.",
+            Mode::Remove | Mode::List => "No skills found in any project.",
             Mode::Agents => "No projects with a skills directory found.",
             Mode::Add | Mode::Init | Mode::Skills => "The vault has no skills.",
         }

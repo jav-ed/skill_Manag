@@ -8,7 +8,7 @@ default-members = ["Crates/Cli"]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"      # real floor: serde-saphyr 2.0 needs 1.89 (checked with `just msrv`); ignore 0.4.34 and globset 0.4.21 need 1.88
-license-file = "LICENSE"   # Hippocratic License 3.0 variant, no SPDX id
+license-file = "LICENSE"   # Islamic Software License, Copyleft (ISL-C) 1.2, no SPDX id
 publish = false
 
 [workspace.dependencies]

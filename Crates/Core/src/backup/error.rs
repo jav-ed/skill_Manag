@@ -55,7 +55,7 @@ impl Hint for BackupError {
             Self::Empty => {
                 Some("only runs that changed or removed something leave a backup".to_string())
             }
-            Self::Leftover { path, .. } => Some(format!("delete {} by hand", path.display())),
+            Self::Leftover { path, .. } => Some(format!("remove {} by hand", path.display())),
             Self::Unstaged { path, .. } => Some(format!(
                 "run `git add -A` on {} in the vault yourself",
                 path.display()

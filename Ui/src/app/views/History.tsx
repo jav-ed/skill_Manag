@@ -28,7 +28,7 @@ export default function History(props: { write: boolean }) {
       </header>
       <Show when={!props.write}><p class="note">Start the server with <code>--allow-write</code> to undo a run from here.</p></Show>
       <Loaded of={data} retry={refetch}>{(d) => (
-        <Show when={d.runs.length > 0} fallback={<Empty icon={<HistoryIcon size={32} />} title="No run has anything to undo">A sync, push, add, init or delete that replaces something will show up here.</Empty>}>
+        <Show when={d.runs.length > 0} fallback={<Empty icon={<HistoryIcon size={32} />} title="No run has anything to undo">A sync, push, add, init or remove that replaces something will show up here.</Empty>}>
           <Cascade class="scroll table-wrap">
             <table>
               <thead><tr><th>Run</th><th>Command</th><th class="num">Skills</th><th class="num">Projects</th><th class="narrow" /></tr></thead>

@@ -27,7 +27,8 @@ yanked = "deny"
 [licenses]
 # Allow-list only: cargo-deny denies every licence that is not listed here, so GPL-*, AGPL-*,
 # LGPL-*, GFDL-*, SSPL-1.0, BUSL-1.1 and anything non-OSI stay blocked by NOT being listed.
-# The project itself is Hippocratic License 3.0 (use restrictions), which GPL-family terms
+# The project itself is the Islamic Software License, Copyleft (ISL-C) 1.2 since 2026-12-07
+# (Hippocratic License 3.0 before): use restrictions and its own copyleft, which GPL-family terms
 # cannot be combined with (reading, not legal advice; see name_And_Distribution.md section 3).
 # Do not add a copyleft id here without a new decision.
 #
@@ -55,7 +56,7 @@ unused-allowed-license = "allow"
 # Used only when a crate has no SPDX expression and cargo-deny reads its LICENSE file.
 confidence-threshold = 0.93
 
-# Our own crates declare `license-file = "LICENSE"` (no SPDX id for the Hippocratic licence) and
+# Our own crates declare `license-file = "LICENSE"` (no SPDX id for ISL-C) and
 # `publish = false`. With `ignore = true` cargo-deny skips the licence-expression check for
 # unpublished workspace members (docs: licenses `private.ignore`). Unverified until the first run.
 # Do not invent a `LicenseRef-` plus `clarify` entry: it would have to go into `allow` and

@@ -86,6 +86,7 @@ pub enum BridgeError {
 /// One bridge per project and per named target, with its state right now.
 pub fn plan(targets: &[String], dirs: &[SkillsDir]) -> Vec<Bridge> {
     dirs.iter()
+        .filter(|dir| dir.present)
         .flat_map(|dir| plan_project(targets, &dir.project))
         .collect()
 }

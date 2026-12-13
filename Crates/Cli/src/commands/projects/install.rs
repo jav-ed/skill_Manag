@@ -10,9 +10,11 @@ use skillmirror_core::events::ignore_events;
 use skillmirror_core::ops::{self, SelectError, Selection, Workspace};
 
 use super::bridge::link_project;
+
 use crate::args::{AddArgs, Cli, InitArgs, InstallFlags, SelectArgs};
 use crate::commands::context::load_settings;
-use crate::commands::pipeline::{AgentsHook, Hooks, Run, SetupHook, execute};
+use crate::commands::list_edit::ListEdit;
+use crate::commands::pipeline::{AgentsHook, Hooks, ListHook, Run, SetupHook, execute};
 use crate::exit::Exit;
 use crate::output::{self, AgentRow, BridgeRow, SetupRow};
 use crate::report::CliError;
@@ -30,11 +32,17 @@ pub(in crate::commands) fn add(cli: &Cli, args: &AddArgs) -> Result<Exit, CliErr
         &selection(&args.select),
     )?;
     let plan = ops::plan_install(&workspace, &project, &skills);
+    // A project that has a skill list gets the names it was asked to add; one without a list is as before.
+    let edit = ListEdit::for_add(&workspace, &project, &selection(&args.select))?;
     let hooks = Hooks {
         before_write: &|| Ok(()),
         after_write: &link_after(&workspace, &project),
         agents: None,
         setup: None,
+        list: edit.as_ref().map(|edit| ListHook {
+            edit,
+            after_skills_only: false,
+        }),
     };
     execute(plan, &[], &run_of(RunKind::Add, &args.flags), &hooks).map(|done| done.exit)
 }
@@ -78,7 +86,13 @@ pub(in crate::commands) fn init(cli: &Cli, args: &InitArgs) -> Result<Exit, CliE
             .as_ref()
             .map(|(plan, planned)| written_row(plan, planned, run, slots))
     };
+    // A new project is managed by a skill list from the start.
+    let list = ListEdit::for_init(&workspace, &dir, &selection(&args.select))?;
     let hooks = Hooks {
+        list: Some(ListHook {
+            edit: &list,
+            after_skills_only: true,
+        }),
         before_write: &|| {
             *made.borrow_mut() = Some(ops::create_new(&dir, &repo)?);
             Ok(())
@@ -140,7 +154,7 @@ fn describe_with_hint(error: &ops::ProjectError) -> String {
 
 /// The links the vault config asks for, made in a project right after skills were written there. A link
 /// that is blocked is reported in the output and does not turn the finished install into a failure.
-fn link_after<'a>(
+pub(super) fn link_after<'a>(
     workspace: &'a Workspace,
     project: &'a Path,
 ) -> impl Fn(usize) -> Vec<BridgeRow> + 'a {
@@ -176,7 +190,7 @@ fn selection(args: &SelectArgs) -> Selection {
     }
 }
 
-fn run_of(kind: RunKind, flags: &InstallFlags) -> Run<'static> {
+pub(super) fn run_of(kind: RunKind, flags: &InstallFlags) -> Run<'static> {
     Run {
         kind,
         dry_run: flags.dry_run,

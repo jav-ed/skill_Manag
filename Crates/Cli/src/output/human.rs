@@ -1,7 +1,7 @@
 //! Plain-text rendering. Strings are built here and printed by the caller, so tests need no terminal.
 
 use super::style::{ERROR, HEADER, MUTED, NAME, SUCCESS, WARNING};
-use super::view::{DeleteRow, DeleteStatus, InstalledRow, Kind, Row, SkillRow, Summary, Tense};
+use super::view::{InstalledRow, Kind, RemoveRow, RemoveStatus, Row, SkillRow, Summary, Tense};
 
 /// Width of the skill name column.
 const NAME_WIDTH: usize = 30;
@@ -113,18 +113,18 @@ pub(crate) fn render_summary(summary: &Summary, tense: Tense, note: &str) -> Str
     )
 }
 
-pub(crate) fn render_delete(rows: &[DeleteRow], dry_run: bool) -> String {
+pub(crate) fn render_remove(rows: &[RemoveRow], dry_run: bool) -> String {
     let mut out = String::new();
     let (mut ok, mut failed) = (0, 0);
     for row in rows {
         let name = pad(&row.skill);
         match &row.status {
-            DeleteStatus::WouldDelete | DeleteStatus::Deleted => {
+            RemoveStatus::WouldRemove | RemoveStatus::Removed => {
                 ok += 1;
                 let verb = if dry_run {
-                    "would delete from"
+                    "would remove from"
                 } else {
-                    "deleted from"
+                    "removed from"
                 };
                 putln!(
                     out,
@@ -132,7 +132,7 @@ pub(crate) fn render_delete(rows: &[DeleteRow], dry_run: bool) -> String {
                     row.project.display()
                 );
             }
-            DeleteStatus::Failed { message } => {
+            RemoveStatus::Failed { message } => {
                 failed += 1;
                 putln!(out, "  {ERROR}✗{ERROR:#} {NAME}{name}{NAME:#} {message}");
             }

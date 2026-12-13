@@ -12,10 +12,10 @@ use skillmirror_core::backup::RunKind;
 use skillmirror_core::config::Dirs;
 use skillmirror_core::events::Event as CoreEvent;
 use skillmirror_core::events::ignore_events;
-use skillmirror_core::ops::{self, BridgeState};
+use skillmirror_core::ops::{self, BridgeState, ListEdit};
 use skillmirror_core::plan::Plan;
 
-use super::{begin, send};
+use super::{begin, list as skill_list, send};
 use crate::event::{Event, Job, JobId};
 use crate::items::Project;
 use crate::results::{Kind, Results};
@@ -97,6 +97,8 @@ pub(crate) struct InstallJob {
     pub(crate) bridges: Vec<String>,
     /// The AGENTS.md of a new project, written in the same backup run after the skills.
     pub(crate) agents: Option<Box<AgentsPlan>>,
+    /// What goes into the skill list of the project, in the same run after the AGENTS.md.
+    pub(crate) list: Vec<ListEdit>,
 }
 
 /// Installs the plan the user confirmed. Init makes the folder first and takes it back when nothing could
@@ -108,6 +110,7 @@ pub(crate) fn spawn_install(tx: Sender<Event>, id: JobId, dirs: Dirs, job: Insta
         install,
         bridges,
         agents,
+        list,
     } = job;
     thread::spawn(move || {
         let run_kind = if kind == Kind::Init {
@@ -152,6 +155,12 @@ pub(crate) fn spawn_install(tx: Sender<Event>, id: JobId, dirs: Dirs, job: Insta
             .as_ref()
             .filter(|_| wrote > 0)
             .map(|plan| apply_agents(plan, Some(&backup), total, &ignore_events));
+        // A new project that got no skill is taken back, so it gets no list either.
+        let list = if kind == Kind::Init && wrote == 0 {
+            Vec::new()
+        } else {
+            list
+        };
         let mut warnings = Vec::new();
         // The doc-start script comes from the skills just written, so it runs after them, in the new project.
         let scaffold = (wrote > 0 && install.create && install.scaffold)
@@ -165,14 +174,17 @@ pub(crate) fn spawn_install(tx: Sender<Event>, id: JobId, dirs: Dirs, job: Insta
         }
         match applied {
             Ok(report) => {
-                let mut results =
-                    Results::from_applied(report, kind).with_backup(&backup.finish(&backups));
+                let mut results = Results::from_applied(report, kind);
+                // The AGENTS.md has the slot after the skills, the list the one after that. Both go into the
+                // run before it is finished.
                 if let Some(report) = &agents_report {
                     let file = Results::from_agents(report);
                     results.skills.extend(file.skills);
                     results.warnings.extend(file.warnings);
                 }
                 results.warnings.extend(warnings);
+                skill_list::write(&list, &backup, total + 1, &mut results);
+                let mut results = results.with_backup(&backup.finish(&backups));
                 match scaffold {
                     Some(Ok(lines)) => {
                         results

@@ -106,7 +106,7 @@ fn summary(kind: Kind, skill: &SkillResult, name_w: usize) -> Line<'static> {
     };
     let pad = " ".repeat(name_w.saturating_sub(skill.name.width()));
     let what = match kind {
-        Kind::Delete => format!("{} {}", kind.verb(), plural(skill.ok, "project")),
+        Kind::Remove => format!("{} {}", kind.verb(), plural(skill.ok, "project")),
         _ if skill.ok > 0 => format!(
             "{} {} ({})",
             kind.verb(),
@@ -126,7 +126,7 @@ fn summary(kind: Kind, skill: &SkillResult, name_w: usize) -> Line<'static> {
         Span::styled(skill.name.clone(), theme::accent()),
         Span::raw(format!("{pad}  {what}")),
     ];
-    if kind != Kind::Delete && skill.ok > 0 && skill.unchanged > 0 {
+    if kind != Kind::Remove && skill.ok > 0 && skill.unchanged > 0 {
         spans.push(Span::styled(
             format!("  · {} up to date", skill.unchanged),
             theme::muted(),

@@ -8,9 +8,9 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::app::Screen;
 use crate::binding::{
-    AGENTS_FILE, ALL, BACK, BACK_HELP, Binding, CANCEL, CHANGES, CONFIRM_HELP, CONTEXT_KEY, DELETE,
-    DOWN, FILES, FILTER, GIT, HELP, ISSUES, MENU_QUIT, MODE_KEY, OPEN, PANE_VIEW, QUIT,
-    RESULTS_HELP, RUN_ADD, RUN_AGENTS, RUN_DELETE, RUN_INIT, RUN_PROMOTE, RUN_PUSH, RUN_SYNC,
+    AGENTS_FILE, ALL, BACK, BACK_HELP, Binding, CANCEL, CHANGES, CONFIRM_HELP, CONTEXT_KEY, DOWN,
+    FILES, FILTER, GIT, HELP, ISSUES, MENU_QUIT, MODE_KEY, OPEN, PANE_VIEW, QUIT, REMOVE,
+    RESULTS_HELP, RUN_ADD, RUN_AGENTS, RUN_INIT, RUN_PROMOTE, RUN_PUSH, RUN_REMOVE, RUN_SYNC,
     SCAFFOLD, SCROLL, SPREAD, SYNC, TOGGLE, UP, VIEW, VIEW_ROW, YES,
 };
 use crate::items::Mode;
@@ -31,8 +31,8 @@ fn mode_keys(mode: Mode) -> Vec<&'static Binding> {
     match mode {
         Mode::Sync => vec![&PANE_VIEW, &RUN_SYNC],
         Mode::Push => vec![&PANE_VIEW, &RUN_PUSH],
-        Mode::Delete => vec![&RUN_DELETE],
-        Mode::List => vec![&SYNC, &DELETE],
+        Mode::Remove => vec![&RUN_REMOVE],
+        Mode::List => vec![&SYNC, &REMOVE],
         Mode::Skills => Vec::new(),
         Mode::Agents => vec![&RUN_AGENTS],
         Mode::Add => vec![&RUN_ADD],
@@ -98,7 +98,7 @@ fn line_width(hints: &[Hint]) -> usize {
     1 + text + 3 * hints.len().saturating_sub(1)
 }
 
-/// The keys of a question; a plan can be looked at, a delete has none.
+/// The keys of a question; a plan can be looked at, a remove has none.
 fn confirm_hints(pending: &Pending) -> Vec<Hint> {
     let mut keys: Vec<&Binding> = vec![&YES, &CANCEL];
     if pending.plan.is_some() || pending.agents.is_some() {

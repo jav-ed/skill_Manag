@@ -160,14 +160,14 @@ fn list_shows_every_installed_folder_and_marks_vault_membership() {
 }
 
 #[test]
-fn delete_by_name_removes_only_that_folder_and_dry_run_touches_nothing() {
+fn remove_by_name_removes_only_that_folder_and_dry_run_touches_nothing() {
     let world = World::new("");
     let ws = world.workspace();
     let report = ws.scan(&ignore_events).unwrap();
     let targets = targets_named(&report, "coding").unwrap().targets;
     assert_eq!(targets.len(), 2);
 
-    let dry = delete(targets.clone(), true, None, &ignore_events);
+    let dry = remove(targets.clone(), true, None, &ignore_events);
     assert_eq!(dry.failed(), 0);
     assert!(
         world
@@ -177,7 +177,7 @@ fn delete_by_name_removes_only_that_folder_and_dry_run_touches_nothing() {
             .exists()
     );
 
-    let real = delete(targets, false, None, &ignore_events);
+    let real = remove(targets, false, None, &ignore_events);
     assert_eq!(real.failed(), 0);
     assert!(
         !world
@@ -203,11 +203,11 @@ fn delete_by_name_removes_only_that_folder_and_dry_run_touches_nothing() {
 }
 
 #[test]
-fn delete_rejects_names_that_could_escape_the_skills_directory() {
+fn remove_rejects_names_that_could_escape_the_skills_directory() {
     let world = World::new("");
     for bad in ["..", ".", "", "a/b", "coding/../../..", ".agents", "x\0y"] {
         assert!(
-            matches!(validate_name(bad), Err(DeleteError::InvalidName { .. })),
+            matches!(validate_name(bad), Err(RemoveError::InvalidName { .. })),
             "{bad:?}"
         );
     }
@@ -215,14 +215,14 @@ fn delete_rejects_names_that_could_escape_the_skills_directory() {
     assert!(target_in_project(&project, "..").is_err());
     assert!(matches!(
         target_in_project(&project, "nope"),
-        Err(DeleteError::NotInstalled { .. })
+        Err(RemoveError::NotInstalled { .. })
     ));
     assert!(target_in_project(&project, "coding").is_ok());
     assert!(project.join(".agents").exists());
 }
 
 #[test]
-fn deleting_a_symlinked_skill_removes_the_link_not_its_target() {
+fn removing_a_symlinked_skill_removes_the_link_not_its_target() {
     let world = World::new("");
     let project = world.tree.path().join("projects/one");
     let outside = world.tree.write("outside/keep.md", "precious");
@@ -237,7 +237,7 @@ fn deleting_a_symlinked_skill_removes_the_link_not_its_target() {
         path: project.join(".agents/skills/linked"),
     };
     assert_eq!(
-        delete(vec![target], false, None, &ignore_events).failed(),
+        remove(vec![target], false, None, &ignore_events).failed(),
         0
     );
     assert!(outside.exists());

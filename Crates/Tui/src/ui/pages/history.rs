@@ -75,7 +75,7 @@ fn list(frame: &mut Frame, hits: &mut HitMap, history: &mut History, area: Rect)
     if history.runs.is_empty() {
         frame.render_widget(
             Paragraph::new(Span::styled(
-                "  No backups yet. A sync, push, add, init or delete that replaces or removes a skill keeps its old copy here.",
+                "  No backups yet. A sync, push, add, init or remove that replaces or removes a skill keeps its old copy here.",
                 theme::muted(),
             ))
             .wrap(ratatui::widgets::Wrap { trim: true }),

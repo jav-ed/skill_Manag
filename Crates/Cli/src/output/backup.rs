@@ -26,7 +26,7 @@ pub(crate) struct UndoRow {
     #[serde(serialize_with = "super::lossy::path")]
     pub(crate) project: PathBuf,
     pub(crate) skill: String,
-    /// What the undone run had done to the folder: `created`, `updated` or `deleted`.
+    /// What the undone run had done to the folder: `created`, `updated` or `removed`.
     pub(crate) was: &'static str,
     pub(crate) status: UndoStatus,
 }
@@ -174,7 +174,7 @@ pub(crate) fn render_undo(rows: &[UndoRow], dry_run: bool) -> String {
 
 pub(crate) fn render_history(rows: &[HistoryRow]) -> String {
     if rows.is_empty() {
-        return "No backups yet. A sync, push, add, init or delete that changes something leaves one.\n"
+        return "No backups yet. A sync, push, add, init or remove that changes something leaves one.\n"
             .to_string();
     }
     let mut out = String::new();

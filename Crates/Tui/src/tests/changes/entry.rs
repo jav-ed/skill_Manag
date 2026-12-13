@@ -190,11 +190,11 @@ fn a_report_of_another_read_is_ignored() {
     wait_diff(&mut ui);
 }
 
-// Rule: a delete has no changes page: it has no plan to show, and `v` does nothing there. 7/10.
+// Rule: a remove has no changes page: it has no plan to show, and `v` does nothing there. 7/10.
 #[test]
-fn a_delete_has_nothing_to_show() {
+fn a_remove_has_nothing_to_show() {
     let mut ui = Harness::new(world());
-    ui.open("Delete").wait_select();
+    ui.open("Remove").wait_select();
     ui.press(' ').code(Code::Enter);
     assert_eq!(phase(&ui), "confirm");
     assert!(!ui.screen().contains("view changes"));

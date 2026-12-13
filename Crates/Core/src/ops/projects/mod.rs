@@ -1,9 +1,9 @@
-//! Operations that write skills into projects: add and init, sync, push, delete, and the bridge links.
+//! Operations that write skills into projects: add and init, sync, push, remove, and the bridge links.
 
 pub(in crate::ops) mod bridge;
-pub(in crate::ops) mod delete;
 pub(in crate::ops) mod project;
 pub(in crate::ops) mod push;
+pub(in crate::ops) mod remove;
 pub(in crate::ops) mod scaffold;
 pub(in crate::ops) mod sync;
 

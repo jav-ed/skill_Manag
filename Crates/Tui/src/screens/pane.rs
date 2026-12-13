@@ -1,4 +1,4 @@
-//! The state of the pane beside the list of the sync, push, delete and skills pages.
+//! The state of the pane beside the list of the sync, push, remove and skills pages.
 
 use tui_input::Input as TextInput;
 

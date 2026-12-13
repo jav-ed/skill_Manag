@@ -43,7 +43,7 @@ impl Hint for ApplyError {
                 ),
                 _ => None,
             },
-            Self::LeftBehind { stage, .. } => Some(format!("delete {} by hand", stage.display())),
+            Self::LeftBehind { stage, .. } => Some(format!("remove {} by hand", stage.display())),
             Self::DestinationChanged { .. } => {
                 Some("someone edited the folder meanwhile; run the command again to see the new difference".to_string())
             }

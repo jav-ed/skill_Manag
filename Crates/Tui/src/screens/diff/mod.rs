@@ -57,7 +57,7 @@ impl Labels {
             Kind::Sync => ("in the project", "after the sync"),
             Kind::Push => ("in the project", "after the push"),
             Kind::Agents => ("AGENTS.md now", "AGENTS.md after"),
-            Kind::Add | Kind::Init | Kind::Delete => ("now", "after"),
+            Kind::Add | Kind::Init | Kind::Remove => ("now", "after"),
         };
         Self { old, new }
     }

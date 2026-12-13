@@ -192,7 +192,7 @@ fn run_topic(mode: Mode) -> Option<Topic> {
                 "work out what a push would write (the mandatory skills, into every project that has a skills folder), then ask.",
             ),
         ],
-        Mode::Delete => vec![(
+        Mode::Remove => vec![(
             "enter",
             "ask, then remove the ticked skills from every project that has them. A copy is kept, so History can undo it.",
         )],
@@ -200,7 +200,7 @@ fn run_topic(mode: Mode) -> Option<Topic> {
             ("s", "sync the ticked rows: work out the changes, then ask."),
             (
                 "d",
-                "delete the ticked rows after a question. A copy is kept for undo.",
+                "remove the ticked rows after a question. A copy is kept for undo.",
             ),
         ],
         Mode::Agents => vec![(

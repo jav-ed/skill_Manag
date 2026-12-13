@@ -112,7 +112,7 @@ fn the_file_is_written_with_the_skills_and_both_are_in_one_backup_run() {
             .count(),
         1
     );
-    assert_eq!(run.entries.len(), 5, "four skills and the file");
+    assert_eq!(run.entries.len(), 6, "four skills, the file and the list");
 }
 
 #[test]

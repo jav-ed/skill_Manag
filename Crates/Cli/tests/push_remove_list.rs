@@ -46,17 +46,17 @@ fn push_with_an_unknown_mandatory_name_is_a_hard_error_and_writes_nothing() {
 }
 
 #[test]
-fn delete_rejects_names_that_could_escape_the_skills_directory() {
+fn remove_rejects_names_that_could_escape_the_skills_directory() {
     let world = World::standard();
     for bad in ["..", "a/b", ".agents"] {
         skillmirror(&world)
-            .args(["delete", bad, "--yes"])
+            .args(["remove", bad, "--yes"])
             .assert()
             .code(2)
             .stderr(contains("not a valid skill name"));
     }
     skillmirror(&world)
-        .arg("delete")
+        .arg("remove")
         .arg("..")
         .arg("--project")
         .arg(world.root().join("one"))
@@ -67,17 +67,17 @@ fn delete_rejects_names_that_could_escape_the_skills_directory() {
 }
 
 #[test]
-fn delete_by_name_removes_only_that_skill_everywhere() {
+fn remove_by_name_removes_only_that_skill_everywhere() {
     let world = World::standard();
     skillmirror(&world)
-        .args(["delete", "coding", "--dry-run"])
+        .args(["remove", "coding", "--dry-run"])
         .assert()
         .success()
-        .stdout(contains("would delete from"))
+        .stdout(contains("would remove from"))
         .stdout(contains("2 folders would be removed (dry run)"));
     assert!(world.exists("projects/one/.agents/skills/coding"));
     skillmirror(&world)
-        .args(["delete", "coding", "--yes"])
+        .args(["remove", "coding", "--yes"])
         .assert()
         .success()
         .stdout(contains("2 folders removed"));
@@ -87,15 +87,15 @@ fn delete_by_name_removes_only_that_skill_everywhere() {
 }
 
 #[test]
-fn delete_in_one_project_and_missing_names() {
+fn remove_in_one_project_and_missing_names() {
     let world = World::standard();
     skillmirror(&world)
-        .args(["delete", "ghost", "--yes"])
+        .args(["remove", "ghost", "--yes"])
         .assert()
         .success()
         .stdout(contains("ghost not found in any project."));
     skillmirror(&world)
-        .arg("delete")
+        .arg("remove")
         .arg("coding")
         .arg("--project")
         .arg(world.root().join("one"))
@@ -105,7 +105,7 @@ fn delete_in_one_project_and_missing_names() {
     assert!(!world.exists("projects/one/.agents/skills/coding"));
     assert!(world.exists("projects/two/.agents/skills/coding"));
     skillmirror(&world)
-        .arg("delete")
+        .arg("remove")
         .arg("nope")
         .arg("--project")
         .arg(world.root().join("one"))
@@ -116,14 +116,14 @@ fn delete_in_one_project_and_missing_names() {
 }
 
 #[test]
-fn delete_without_yes_and_without_a_terminal_is_refused() {
+fn remove_without_yes_and_without_a_terminal_is_refused() {
     let world = World::standard();
     skillmirror(&world)
-        .args(["delete", "coding"])
+        .args(["remove", "coding"])
         .write_stdin("")
         .assert()
         .code(2)
-        .stderr(contains("refusing to delete"));
+        .stderr(contains("refusing to remove"));
     assert!(world.exists("projects/one/.agents/skills/coding"));
 }
 

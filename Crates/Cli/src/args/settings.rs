@@ -17,6 +17,17 @@ pub(crate) enum ConfigCommand {
     Root(ConfigRootArgs),
     /// Turn the web view on or off with `web:` in <vault>/config.yaml (it is off until you turn it on)
     Web(ConfigWebArgs),
+    /// Set `manifest_path:` in <vault>/config.yaml: where in every project the list of its skills lies
+    ManifestPath(ConfigManifestArgs),
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct ConfigManifestArgs {
+    /// Relative to the project, ending in .toml, such as Project_Manag/Docs/Setup/skillmirror.toml
+    pub(crate) path: PathBuf,
+    /// Show the change and make none
+    #[arg(long)]
+    pub(crate) dry_run: bool,
 }
 
 /// On or off, as `config web` takes it.

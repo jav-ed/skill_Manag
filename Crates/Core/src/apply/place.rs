@@ -26,8 +26,8 @@ pub(crate) enum Replaces<'a> {
 
 /// Moves the finished folder `stage` to `dest`. On `Err` the destination is as it was and `stage` is gone.
 ///
-/// An old copy is moved to the backup store when `keep` is given, and deleted otherwise. Failing to
-/// delete or move it is a [`Leftover`], not an error: the new copy is in place.
+/// An old copy is moved to the backup store when `keep` is given, and removed otherwise. Failing to
+/// remove or move it is a [`Leftover`], not an error: the new copy is in place.
 pub(crate) fn place(
     stage: &Path,
     dest: &Path,

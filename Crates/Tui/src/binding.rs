@@ -73,10 +73,10 @@ pub(crate) const SPREAD: Binding = Binding {
     label: "s",
     help: "update the others too",
 };
-pub(crate) const DELETE: Binding = Binding {
+pub(crate) const REMOVE: Binding = Binding {
     keys: &[(Code::Char('d'), N)],
     label: "d",
-    help: "delete",
+    help: "remove",
 };
 pub(crate) const PANE_VIEW: Binding = Binding {
     keys: &[(Code::Tab, N)],
@@ -179,10 +179,10 @@ pub(crate) const RUN_PROMOTE: Binding = Binding {
     label: "enter",
     help: "replace in the vault",
 };
-pub(crate) const RUN_DELETE: Binding = Binding {
+pub(crate) const RUN_REMOVE: Binding = Binding {
     keys: &[(Code::Enter, N)],
     label: "enter",
-    help: "delete",
+    help: "remove",
 };
 pub(crate) const RUN_ADD: Binding = Binding {
     keys: &[(Code::Enter, N)],

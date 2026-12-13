@@ -64,7 +64,7 @@ pub(crate) struct App {
     session: Option<Arc<Session>>,
     /// The scan that will fill the page being opened.
     loading: Option<JobId>,
-    /// The planning, applying or deleting job whose reports the work page waits for.
+    /// The planning, applying or removing job whose reports the work page waits for.
     running: Option<JobId>,
     /// The read of the backup store that the history page waits for.
     listing: Option<JobId>,
@@ -187,7 +187,7 @@ impl App {
             Screen::Work(work) => Some(match work.mode {
                 Mode::Sync => "sync",
                 Mode::Push => "push",
-                Mode::Delete => "delete",
+                Mode::Remove => "remove",
                 Mode::List => "list",
                 Mode::Skills => "skills",
                 Mode::Agents => "agents",
@@ -267,7 +267,7 @@ fn entry_of(mode: Mode) -> Dest {
     match mode {
         Mode::Add => Dest::Place(Purpose::Add),
         Mode::Init => Dest::Place(Purpose::Init),
-        Mode::Sync | Mode::Push | Mode::Delete | Mode::List | Mode::Skills | Mode::Agents => {
+        Mode::Sync | Mode::Push | Mode::Remove | Mode::List | Mode::Skills | Mode::Agents => {
             Dest::Work(mode)
         }
     }

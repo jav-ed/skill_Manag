@@ -57,6 +57,7 @@ fn noise_and_excluded_directories_are_pruned() {
     let options = ScanOptions {
         exclude_dirs: vec!["skip_me".into()],
         exclude_paths: vec![PathBuf::from("fixtures"), tree.path().join("sub/other")],
+        ..ScanOptions::default()
     };
     assert_eq!(
         dirs_of(&tree, &options),
@@ -199,6 +200,7 @@ fn a_root_containing_dotdot_still_honours_exclude_paths() {
     let options = ScanOptions {
         exclude_dirs: Vec::new(),
         exclude_paths: vec![PathBuf::from("secret"), tree.path().join("real/other")],
+        ..ScanOptions::default()
     };
     std::fs::create_dir_all(tree.path().join("real/other")).unwrap();
     let report = scan(&root, &options).unwrap();
@@ -230,6 +232,7 @@ fn a_symlinked_root_is_walked_and_excludes_given_by_the_real_path_apply() {
     let options = ScanOptions {
         exclude_dirs: Vec::new(),
         exclude_paths: vec![tree.path().join("real/secret")],
+        ..ScanOptions::default()
     };
     let report = scan(&link, &options).unwrap();
     assert_eq!(report.skills_dirs.len(), 1);
@@ -250,6 +253,7 @@ fn an_exclude_path_that_does_not_exist_is_a_hard_error() {
     let options = ScanOptions {
         exclude_dirs: Vec::new(),
         exclude_paths: vec![PathBuf::from("typo/in/path")],
+        ..ScanOptions::default()
     };
     let err = scan(tree.path(), &options).unwrap_err();
     assert!(matches!(err, ScanError::ExcludePathMissing { .. }), "{err}");

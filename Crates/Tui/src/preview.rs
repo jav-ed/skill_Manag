@@ -5,7 +5,7 @@ use skillmirror_core::plan::{ChangeKind, Plan, PlanKind};
 
 use crate::results::short_path;
 
-/// A file the run would delete from a project copy because the vault does not have it.
+/// A file the run would remove from a project copy because the vault does not have it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Removal {
     pub(crate) project: String,

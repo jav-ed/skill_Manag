@@ -43,6 +43,8 @@ pub(crate) struct ConfigJson {
     mandatory: Vec<String>,
     targets: Vec<String>,
     web: bool,
+    manifest_path: String,
+    manifest_path_is_default: bool,
     exclude_dirs: Vec<String>,
     exclude_paths: Vec<String>,
     profiles: Vec<ProfileRow>,
@@ -63,6 +65,8 @@ impl ConfigJson {
             mandatory: config.mandatory.clone(),
             targets: config.targets.clone(),
             web: config.web,
+            manifest_path: settings.manifest_path().to_string_lossy().into_owned(),
+            manifest_path_is_default: config.manifest_path.is_none(),
             exclude_dirs: config.exclude_dirs.clone(),
             exclude_paths: config
                 .exclude_paths
@@ -150,6 +154,17 @@ pub(crate) fn render_config(settings: &Settings) -> String {
         "{}{}",
         label("web"),
         if config.web { "on" } else { "off" }
+    );
+    putln!(
+        out,
+        "{}{}{}",
+        label("manifest_path"),
+        settings.manifest_path().display(),
+        if config.manifest_path.is_none() {
+            format!("  {MUTED}(default){MUTED:#}")
+        } else {
+            String::new()
+        }
     );
     putln!(
         out,

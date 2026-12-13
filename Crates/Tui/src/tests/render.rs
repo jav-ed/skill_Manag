@@ -33,9 +33,9 @@ fn the_sync_page_shows_what_each_skill_will_do() {
 }
 
 #[test]
-fn the_delete_dialog_names_the_damage() {
+fn the_remove_dialog_names_the_damage() {
     let mut ui = Harness::new(world());
-    ui.open("Delete").wait_select();
+    ui.open("Remove").wait_select();
     ui.press(' ').code(Code::Enter);
     insta::assert_snapshot!(ui.screen());
 }
@@ -93,13 +93,13 @@ fn the_full_help_lists_the_keys_of_the_current_screen() {
         page.contains("space") && page.contains("tick or untick"),
         "{page}"
     );
-    assert!(page.contains("delete the ticked rows"), "{page}");
+    assert!(page.contains("remove the ticked rows"), "{page}");
 }
 
 #[test]
 fn no_screen_panics_on_a_tiny_terminal() {
     for (w, h) in [(1, 1), (10, 3), (30, 6), (60, 10)] {
-        for label in ["Sync", "List", "Delete", "Push"] {
+        for label in ["Sync", "List", "Remove", "Push"] {
             let mut ui = Harness::sized(world(), w, h);
             ui.screen();
             ui.open(label).wait_select();

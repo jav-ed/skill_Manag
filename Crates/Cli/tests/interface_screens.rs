@@ -65,7 +65,7 @@ fn history_undoes_a_sync() {
     );
 
     term.send("q");
-    term.wait_for("Undo a sync, push or delete");
+    term.wait_for("Undo a sync, push or remove");
     term.send("q");
     assert_eq!(term.exit_code(), 0);
 }

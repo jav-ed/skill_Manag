@@ -133,10 +133,10 @@ fn a_filter_that_matches_nothing_says_so_and_changes_nothing() {
 }
 
 #[test]
-fn delete_keeps_the_folder_and_undo_restores_it() {
+fn remove_keeps_the_folder_and_undo_restores_it() {
     let world = World::standard();
     skillmirror(&world)
-        .args(["delete", "coding", "--yes"])
+        .args(["remove", "coding", "--yes"])
         .assert()
         .success()
         .stdout(contains("Backup: run "));
@@ -178,14 +178,14 @@ fn undo_after_push_removes_what_push_installed() {
 fn history_lists_runs_newest_first_as_text_and_json() {
     let world = synced();
     skillmirror(&world)
-        .args(["delete", "astro", "--yes"])
+        .args(["remove", "astro", "--yes"])
         .assert()
         .success();
 
     let listed = runs(&world);
 
     assert_eq!(listed.len(), 2);
-    assert_eq!(listed[0]["command"], "delete");
+    assert_eq!(listed[0]["command"], "remove");
     assert_eq!(listed[1]["command"], "sync");
     assert_eq!(listed[1]["skills"], 3);
     assert_eq!(listed[1]["projects"], 2);
@@ -195,7 +195,7 @@ fn history_lists_runs_newest_first_as_text_and_json() {
         .assert()
         .success()
         .stdout(contains("sync"))
-        .stdout(contains("delete"));
+        .stdout(contains("remove"));
 }
 
 #[test]
@@ -260,14 +260,14 @@ fn nothing_to_undo_and_unknown_runs_are_clear_errors() {
 }
 
 #[test]
-fn a_dry_run_sync_or_delete_keeps_nothing() {
+fn a_dry_run_sync_or_remove_keeps_nothing() {
     let world = World::standard();
     skillmirror(&world)
         .args(["sync", "--dry-run"])
         .assert()
         .success();
     skillmirror(&world)
-        .args(["delete", "coding", "--dry-run"])
+        .args(["remove", "coding", "--dry-run"])
         .assert()
         .success()
         .stdout(contains("Backup:").not());

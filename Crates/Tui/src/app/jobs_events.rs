@@ -205,8 +205,20 @@ impl App {
         let plan = pending.plan.take();
         let install = pending.install.take();
         let agents = pending.agents.take();
+        let list = std::mem::take(&mut pending.list).into_vec();
+        let Some(rel) = self
+            .session
+            .as_ref()
+            .map(|session| session.workspace.settings.manifest_path())
+        else {
+            self.running = None;
+            if let Some(work) = self.work_mut() {
+                work.phase = Phase::Failed("internal error: no session for the run".to_string());
+            }
+            return;
+        };
         match (kind, plan, install) {
-            (Kind::Delete, _, _) => jobs::spawn_delete(tx, id, dirs, pending),
+            (Kind::Remove, _, _) => jobs::spawn_remove(tx, id, dirs, rel, pending),
             (Kind::Agents, _, _) if agents.is_some() => {
                 if let Some(agents) = agents {
                     jobs::spawn_agents(tx, id, dirs, *agents);
@@ -219,6 +231,7 @@ impl App {
                     install,
                     bridges,
                     agents,
+                    list,
                 };
                 install::spawn_install(tx, id, dirs, job);
             }

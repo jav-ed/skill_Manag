@@ -4,7 +4,8 @@
 use std::path::Path;
 
 use super::BackupError;
-use super::store::{Change, Entry, Run, Subject, TREE_DIR};
+use super::Subject;
+use super::store::{Change, Entry, Run, TREE_DIR};
 use super::tree::move_tree;
 
 impl Run {

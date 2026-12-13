@@ -43,7 +43,7 @@ fn sync_names_the_files_it_would_remove_and_writes_nothing_until_yes() {
 }
 
 #[test]
-fn a_file_added_after_the_page_opened_is_never_deleted() {
+fn a_file_added_after_the_page_opened_is_never_removed() {
     let mut ui = Harness::new(world());
     ui.open("Sync").wait_select();
     ui.code(Code::Enter).wait_confirm();
@@ -121,11 +121,11 @@ fn leaving_while_the_plan_is_made_drops_the_plan() {
 
     ui.click(Target::HeaderBack);
     assert_eq!(phase(&ui), "menu");
-    ui.open("Delete");
+    ui.open("Remove");
     // The plan of the first page arrives now; it belongs to nobody any more.
     ui.wait_select();
 
-    assert_eq!(phase(&ui), "select", "the delete page is not overwritten");
+    assert_eq!(phase(&ui), "select", "the remove page is not overwritten");
 }
 
 #[test]
@@ -147,7 +147,7 @@ fn reports_of_jobs_nobody_waits_for_change_nothing() {
 #[test]
 fn enter_acts_on_the_selected_rows_that_are_visible_and_says_how_many_are_hidden() {
     let mut ui = Harness::new(world());
-    ui.open("Delete").wait_select();
+    ui.open("Remove").wait_select();
     ui.press('a');
     ui.press('/').type_text("astro").code(Code::Enter);
 
@@ -158,7 +158,7 @@ fn enter_acts_on_the_selected_rows_that_are_visible_and_says_how_many_are_hidden
     );
     ui.code(Code::Enter);
     let dialog = ui.screen();
-    assert!(dialog.contains("Delete 1 skill in 1 project?"), "{dialog}");
+    assert!(dialog.contains("Remove 1 skill in 1 project?"), "{dialog}");
     ui.press('y').wait_done();
 
     assert!(!ui.world.exists("projects/one/.agents/skills/astro"));

@@ -1,4 +1,4 @@
-//! The pane of the sync, push and delete pages: the projects of the skill under the cursor, with the
+//! The pane of the sync, push and remove pages: the projects of the skill under the cursor, with the
 //! views, the path style and the filter in a header that stays put while the projects scroll.
 
 use ratatui::Frame;

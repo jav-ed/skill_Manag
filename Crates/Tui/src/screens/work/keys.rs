@@ -2,8 +2,9 @@
 
 use super::{Action, Back, Pending, Phase, Work};
 use crate::binding::{
-    AGENTS_FILE, ALL, BACK, CANCEL, CONFIRM, DELETE, DOWN, FILTER, GIT, ISSUES, PAGE_DOWN, PAGE_UP,
-    PANE_DOWN, PANE_FILTER, PANE_PATHS, PANE_UP, PANE_VIEW, SCAFFOLD, SYNC, TOGGLE, UP, VIEW, YES,
+    AGENTS_FILE, ALL, BACK, CANCEL, CONFIRM, DOWN, FILTER, GIT, ISSUES, PAGE_DOWN, PAGE_UP,
+    PANE_DOWN, PANE_FILTER, PANE_PATHS, PANE_UP, PANE_VIEW, REMOVE, SCAFFOLD, SYNC, TOGGLE, UP,
+    VIEW, YES,
 };
 use crate::input::{self, Code, Key, KeyKind};
 use crate::items::Mode;
@@ -92,19 +93,19 @@ impl Work {
             }
         } else if self.mode == Mode::List && SYNC.matches(key) {
             return self.plan(Kind::Sync);
-        } else if self.mode == Mode::List && DELETE.matches(key) {
-            return self.ask(Kind::Delete);
+        } else if self.mode == Mode::List && REMOVE.matches(key) {
+            return self.ask(Kind::Remove);
         }
         Action::None
     }
 
-    /// Enter: sync and push work out what they would write and then ask, delete asks at once, the list
+    /// Enter: sync and push work out what they would write and then ask, remove asks at once, the list
     /// does nothing.
     fn confirm_selection(&mut self) -> Action {
         match self.mode {
             Mode::Sync => self.plan(Kind::Sync),
             Mode::Push => self.plan(Kind::Push),
-            Mode::Delete => self.ask(Kind::Delete),
+            Mode::Remove => self.ask(Kind::Remove),
             Mode::Add => self.plan(Kind::Add),
             Mode::Init => self.plan(Kind::Init),
             Mode::Agents => self.plan(Kind::Agents),
@@ -169,7 +170,7 @@ impl Work {
         if YES.matches(key) {
             return self.confirmed();
         }
-        // Only a sync, push, add, init or Agents write has a plan to show; a delete has none.
+        // Only a sync, push, add, init or Agents write has a plan to show; a remove has none.
         if VIEW.matches(key)
             && matches!(&self.phase, Phase::Confirm(p) if p.plan.is_some() || p.agents.is_some())
             && let Phase::Confirm(pending) = std::mem::replace(&mut self.phase, Phase::Diffing)
@@ -231,6 +232,7 @@ impl Work {
             preview: None,
             install: None,
             agents: None,
+            list: Box::default(),
         };
         self.phase = Phase::Diffing;
         Action::Peek(pending)

@@ -9,17 +9,17 @@ expression: plain(ui.screen())
       skill               group
 > [ ] astro               web
   [✓] coding                        mandatory
-  [✓] tmux                          mandatory
-         ╭ Create projects/fresh with 2 skills? ──────────────────────╮
+  [✓] tmu╭ Create projects/fresh with 2 skills? ──────────────────────╮
          │                                                            │
          │ Makes the folder [ROOT]/fresh.           │
          │ It becomes a git repository on the branch main.            │
+         │ Skill list skillmirror.toml: an empty list, the mandatory  │
+         │ skills come on their own.                                  │
          │ Creates 2 skill folders: 2 files added, 0 files changed, 0 │
          │ files removed.                                             │
          │                                                            │
          │              [ y  Create ]       [ n  Cancel ]             │
          ╰────────────────────────────────────────────────────────────╯
-
 
 
 

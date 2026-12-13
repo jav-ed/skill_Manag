@@ -209,7 +209,7 @@ async fn a_change_needs_json_and_our_header() {
 async fn only_get_and_post_exist() {
     let server = Server::new(true);
     let cookie = server.login().await;
-    for method in ["PUT", "DELETE", "PATCH", "OPTIONS"] {
+    for method in ["PUT", "REMOVE", "PATCH", "OPTIONS"] {
         let request = request(method, "/")
             .header(header::COOKIE, &cookie)
             .body(Body::empty())

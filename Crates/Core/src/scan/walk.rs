@@ -20,6 +20,8 @@ pub struct SkillsDir {
     pub project: PathBuf,
     /// The `.agents/skills` directory itself.
     pub dir: PathBuf,
+    /// Whether it exists. A project found by its skill list alone (a fresh clone) has none yet: `install` makes it.
+    pub present: bool,
 }
 
 /// Result of one scan: the skills directories in walk order, plus everything that could not be read.
@@ -99,6 +101,7 @@ pub fn scan_with_progress(
     let filter = Arc::new(ScanFilter::new(root, options)?);
     let (tx, rx) = mpsc::channel::<Found>();
     let prune = Arc::clone(&filter);
+    let lists = Arc::clone(&filter);
     let progress = Progress {
         directories: AtomicUsize::new(0),
         projects: AtomicUsize::new(0),
@@ -117,7 +120,8 @@ pub fn scan_with_progress(
         .build_parallel()
         .run(|| {
             let tx = tx.clone();
-            Box::new(move |result| visit(result, &tx, root, progress))
+            let lists = Arc::clone(&lists);
+            Box::new(move |result| visit(result, &tx, (root, &lists), progress))
         });
     drop(tx);
 
@@ -128,7 +132,13 @@ pub fn scan_with_progress(
             Found::Issue(issue) => report.issues.push(issue),
         }
     }
-    report.skills_dirs.sort_by(|a, b| a.dir.cmp(&b.dir));
+    // A project can be found twice, by its skills and by its list: the entry that has the folder wins.
+    report
+        .skills_dirs
+        .sort_by(|a, b| a.dir.cmp(&b.dir).then(b.present.cmp(&a.present)));
+    report
+        .skills_dirs
+        .dedup_by(|later, first| later.dir == first.dir);
     report.issues.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(report)
 }
@@ -136,7 +146,7 @@ pub fn scan_with_progress(
 fn visit(
     result: Result<ignore::DirEntry, ignore::Error>,
     tx: &mpsc::Sender<Found>,
-    root: &Path,
+    (root, filter): (&Path, &ScanFilter),
     progress: &Progress<'_>,
 ) -> WalkState {
     // A failed send means the receiver is gone, so there is nobody left to scan for.
@@ -158,6 +168,17 @@ fn visit(
             }));
         }
     };
+    if let Some(project) = filter.project_of_list(&entry) {
+        progress.projects.fetch_add(1, Ordering::Relaxed);
+        let found = Found::Dir(SkillsDir {
+            dir: project.join(AGENTS_DIR).join(SKILLS_DIR),
+            project,
+            present: false,
+        });
+        if !matches!(send(found), WalkState::Continue) {
+            return WalkState::Quit;
+        }
+    }
     if !entry.file_type().is_some_and(|t| t.is_dir()) {
         return WalkState::Continue;
     }
@@ -184,6 +205,7 @@ fn visit(
     let found = Found::Dir(SkillsDir {
         project: project.to_path_buf(),
         dir: entry.into_path(),
+        present: true,
     });
     match send(found) {
         WalkState::Continue => WalkState::Skip,
@@ -202,7 +224,7 @@ fn error_path(error: &ignore::Error) -> Option<PathBuf> {
     }
 }
 
-/// Folders an interrupted run leaves next to `skills`: a half-built copy or a half-deleted skill.
+/// Folders an interrupted run leaves next to `skills`: a half-built copy or a half-removed skill.
 /// The folder of a run that is still going (its process exists) is not a leftover, and a plain file that
 /// happens to carry such a name is the user's.
 fn leftovers(agents: &Path) -> Vec<ScanIssue> {
@@ -243,7 +265,7 @@ fn leftovers(agents: &Path) -> Vec<ScanIssue> {
         if is_dir && !run_is_going(rest) {
             issues.push(ScanIssue {
                 path: entry.path(),
-                message: "left over from an interrupted run; delete it by hand".to_string(),
+                message: "left over from an interrupted run; remove it by hand".to_string(),
             });
         }
     }

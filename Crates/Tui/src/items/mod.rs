@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use skillmirror_core::ops::Repo;
 use skillmirror_core::scan::Target;
 
-use projects::{ProjectPane, change_pane, delete_pane};
+use projects::{ProjectPane, change_pane, remove_pane};
 
 use crate::num::plural;
 use crate::results::short_path;
@@ -21,7 +21,7 @@ use crate::session::{Session, State, TargetState};
 pub(crate) enum Mode {
     Sync,
     Push,
-    Delete,
+    Remove,
     List,
     /// Browse the vault's skills with a detail pane; nothing is selected and nothing is written.
     Skills,
@@ -36,12 +36,12 @@ pub(crate) enum Mode {
 impl Mode {
     /// Whether the page has a pane beside (or under) the list that shows the row under the cursor.
     pub(crate) fn has_pane(self) -> bool {
-        matches!(self, Self::Skills | Self::Sync | Self::Push | Self::Delete)
+        matches!(self, Self::Skills | Self::Sync | Self::Push | Self::Remove)
     }
 
     /// Whether the pane lists the projects of a skill, with a path style and a filter of its own.
     pub(crate) fn has_project_pane(self) -> bool {
-        matches!(self, Self::Sync | Self::Push | Self::Delete)
+        matches!(self, Self::Sync | Self::Push | Self::Remove)
     }
 
     /// Whether a row has changes to look at before anything is ticked: the pages that plan a write.
@@ -84,9 +84,9 @@ pub(crate) struct Item {
     pub(crate) note: Option<Note>,
     pub(crate) targets: Vec<Target>,
     pub(crate) preselected: bool,
-    /// The detail pane of the skills and delete pages; empty on the other pages.
+    /// The detail pane of the skills and remove pages; empty on the other pages.
     pub(crate) card: Vec<Note>,
-    /// The pane of the sync, push and delete pages; `None` on the other pages.
+    /// The pane of the sync, push and remove pages; `None` on the other pages.
     pub(crate) pane: Option<Box<ProjectPane>>,
 }
 
@@ -98,7 +98,7 @@ pub(crate) fn build(mode: Mode, session: &Session) -> Result<Vec<Item>, String> 
             .as_ref()
             .map(|s| planned(s, &session.root))
             .map_err(Clone::clone),
-        Mode::Delete => Ok(installed_groups(session)),
+        Mode::Remove => Ok(installed_groups(session)),
         Mode::List => Ok(installed_rows(session)),
         Mode::Skills => Ok(skills::vault_rows(session)),
         Mode::Agents => agents::agent_rows(session),
@@ -224,7 +224,7 @@ fn planned_note(changing: usize, failing: usize) -> Note {
     }
 }
 
-/// Delete rows: every installed skill, grouped by name, nothing selected.
+/// Remove rows: every installed skill, grouped by name, nothing selected.
 fn installed_groups(session: &Session) -> Vec<Item> {
     let mut groups: BTreeMap<&str, Vec<&skillmirror_core::ops::Installed>> = BTreeMap::new();
     for row in &session.installed {
@@ -245,7 +245,7 @@ fn installed_groups(session: &Session) -> Vec<Item> {
             targets: members.iter().map(|m| m.target.clone()).collect(),
             preselected: false,
             card: Vec::new(),
-            pane: Some(Box::new(delete_pane(name, &members, &session.root))),
+            pane: Some(Box::new(remove_pane(name, &members, &session.root))),
         })
         .collect()
 }

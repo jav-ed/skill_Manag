@@ -3,6 +3,7 @@
 //! report that still matters from one that arrives after the screen moved on.
 
 pub(crate) mod install;
+pub(crate) mod list;
 pub(crate) mod local;
 
 use std::collections::BTreeSet;
@@ -74,10 +75,19 @@ pub(crate) fn spawn_plan(tx: Sender<Event>, id: JobId, session: Arc<Session>, pe
         if let Err(message) = init_scaffold(&session, &pending) {
             return send(&tx, id, Job::Failed(message));
         }
+        let list = match list::plan(
+            &session.workspace.settings.manifest_path(),
+            session.workspace.settings.mandatory(),
+            &pending,
+        ) {
+            Ok(list) => list.into_boxed_slice(),
+            Err(message) => return send(&tx, id, Job::Failed(message)),
+        };
         let planned = Pending {
             plan: Some(plan),
             preview: Some(preview),
             agents,
+            list,
             ..pending
         };
         send(&tx, id, Job::Planned(Box::new(planned)));
@@ -219,9 +229,16 @@ pub(crate) fn spawn_apply(tx: Sender<Event>, id: JobId, dirs: Dirs, kind: Kind, 
     });
 }
 
-pub(crate) fn spawn_delete(tx: Sender<Event>, id: JobId, dirs: Dirs, pending: Pending) {
+/// Removes the skills of the confirmed targets, and their names from the skill lists that have them.
+pub(crate) fn spawn_remove(
+    tx: Sender<Event>,
+    id: JobId,
+    dirs: Dirs,
+    rel: PathBuf,
+    pending: Pending,
+) {
     thread::spawn(move || {
-        let (backups, backup) = match begin(&dirs, RunKind::Delete) {
+        let (backups, backup) = match begin(&dirs, RunKind::Remove) {
             Ok(started) => started,
             Err(message) => return send(&tx, id, Job::Failed(message)),
         };
@@ -234,8 +251,12 @@ pub(crate) fn spawn_delete(tx: Sender<Event>, id: JobId, dirs: Dirs, pending: Pe
                 send(&tx, id, Job::Progress { done: now, total });
             }
         };
-        let report = ops::delete(targets, false, Some(&backup), &progress);
-        let results = Results::from_deleted(report).with_backup(&backup.finish(&backups));
+        let report = ops::remove(targets, false, Some(&backup), &progress);
+        let (edits, warnings) = list::after_remove(&rel, &report);
+        let mut results = Results::from_removed(report);
+        results.warnings.extend(warnings);
+        list::write(&edits, &backup, total, &mut results);
+        let results = results.with_backup(&backup.finish(&backups));
         send(&tx, id, Job::Finished(Box::new(results)));
     });
 }

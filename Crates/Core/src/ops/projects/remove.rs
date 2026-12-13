@@ -1,4 +1,4 @@
-//! Delete: remove skill folders from projects.
+//! Remove: remove skill folders from projects.
 
 use std::path::{Path, PathBuf};
 
@@ -8,7 +8,7 @@ use crate::runid::run_id;
 use crate::scan::{ScanReport, Target, TargetSet, all_targets, first_link_above};
 
 #[derive(Debug, thiserror::Error)]
-pub enum DeleteError {
+pub enum RemoveError {
     #[error("{name:?} is not a valid skill name")]
     InvalidName { name: String },
     #[error("{path} is not an installed skill folder")]
@@ -16,7 +16,7 @@ pub enum DeleteError {
     #[error("{path} is a symlink; skill folders behind a link are never removed")]
     LinkedParent { path: PathBuf },
     #[error(
-        "{skill} was removed from the skills directory, but its remains at {trash} could not be deleted: {reason}"
+        "{skill} was removed from the skills directory, but its remains at {trash} could not be removed: {reason}"
     )]
     RemainsKept {
         skill: String,
@@ -38,12 +38,24 @@ pub enum DeleteError {
     Io(#[from] std::io::Error),
 }
 
+impl crate::Hint for RemoveError {
+    fn hint(&self) -> Option<String> {
+        match self {
+            Self::NotInstalled { .. } => Some(
+                "`skillmirror list` shows what is installed, `skillmirror check` compares a project with its skill list"
+                    .to_string(),
+            ),
+            _ => None,
+        }
+    }
+}
+
 /// A skill name is one plain path component: no separators, no dots at the start, never empty.
 /// The Go tool joined unchecked names, so `..` removed the whole `.agents` directory.
-pub fn validate_name(name: &str) -> Result<(), DeleteError> {
+pub fn validate_name(name: &str) -> Result<(), RemoveError> {
     let bad = name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', '\0']);
     if bad {
-        Err(DeleteError::InvalidName {
+        Err(RemoveError::InvalidName {
             name: name.to_string(),
         })
     } else {
@@ -52,7 +64,7 @@ pub fn validate_name(name: &str) -> Result<(), DeleteError> {
 }
 
 /// Every installed folder with this name, in walk order.
-pub fn targets_named(report: &ScanReport, name: &str) -> Result<TargetSet, DeleteError> {
+pub fn targets_named(report: &ScanReport, name: &str) -> Result<TargetSet, RemoveError> {
     validate_name(name)?;
     let mut set = all_targets(&report.skills_dirs);
     set.targets.retain(|t| t.skill == name);
@@ -60,63 +72,63 @@ pub fn targets_named(report: &ScanReport, name: &str) -> Result<TargetSet, Delet
 }
 
 /// The folder `<project>/.agents/skills/<name>`, which must exist as a directory or a link to one.
-pub fn target_in_project(project: &Path, name: &str) -> Result<Target, DeleteError> {
+pub fn target_in_project(project: &Path, name: &str) -> Result<Target, RemoveError> {
     validate_name(name)?;
     let path = project.join(".agents").join("skills").join(name);
     if let Some(link) = crate::scan::first_link_above(&path)? {
-        return Err(DeleteError::LinkedParent { path: link });
+        return Err(RemoveError::LinkedParent { path: link });
     }
     match fs_err::symlink_metadata(&path) {
-        // A symlinked skill folder is allowed here: deleting it removes the link and nothing behind it.
+        // A symlinked skill folder is allowed here: removing it removes the link and nothing behind it.
         Ok(meta) if meta.is_dir() || meta.file_type().is_symlink() => Ok(Target {
             project: project.to_path_buf(),
             skill: name.to_string(),
             path,
         }),
-        Ok(_) => Err(DeleteError::NotInstalled { path }),
+        Ok(_) => Err(RemoveError::NotInstalled { path }),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            Err(DeleteError::NotInstalled { path })
+            Err(RemoveError::NotInstalled { path })
         }
         Err(e) => Err(e.into()),
     }
 }
 
 #[derive(Debug)]
-pub struct Deleted {
+pub struct ProjectRemoval {
     pub target: Target,
-    pub result: Result<(), DeleteError>,
+    pub result: Result<(), RemoveError>,
 }
 
 #[derive(Debug, Default)]
-pub struct DeleteReport {
-    pub deleted: Vec<Deleted>,
+pub struct RemoveReport {
+    pub removed: Vec<ProjectRemoval>,
 }
 
-impl DeleteReport {
+impl RemoveReport {
     pub fn failed(&self) -> usize {
-        self.deleted.iter().filter(|d| d.result.is_err()).count()
+        self.removed.iter().filter(|d| d.result.is_err()).count()
     }
 }
 
 /// Removes each target folder, or only reports it when `dry_run` is set. One failure never stops the others.
 ///
-/// With a `backup` run the folder is kept in the backup store instead of being deleted. If it cannot be
+/// With a `backup` run the folder is kept in the backup store instead of being removed. If it cannot be
 /// stored it is put back and that target fails. A symlinked skill folder is not stored: only the link goes.
-pub fn delete(
+pub fn remove(
     targets: Vec<Target>,
     dry_run: bool,
     backup: Option<&Run>,
     observer: Observer<'_>,
-) -> DeleteReport {
+) -> RemoveReport {
     let run = run_id();
-    let deleted = targets
+    let removed = targets
         .into_iter()
         .enumerate()
         .map(|(index, target)| {
             let result = if dry_run {
                 Ok(())
             } else {
-                remove(&target, &run, index, backup)
+                take_out(&target, &run, index, backup)
             };
             let status = match &result {
                 Ok(()) => Status::Deleted,
@@ -126,22 +138,22 @@ pub fn delete(
                 target: target.clone(),
                 status,
             });
-            Deleted { target, result }
+            ProjectRemoval { target, result }
         })
         .collect();
-    DeleteReport { deleted }
+    RemoveReport { removed }
 }
 
-fn remove(
+fn take_out(
     target: &Target,
     run: &std::io::Result<String>,
     index: usize,
     backup: Option<&Run>,
-) -> Result<(), DeleteError> {
+) -> Result<(), RemoveError> {
     if let Some(link) = first_link_above(&target.path)? {
-        return Err(DeleteError::LinkedParent { path: link });
+        return Err(RemoveError::LinkedParent { path: link });
     }
-    let not_installed = || DeleteError::NotInstalled {
+    let not_installed = || RemoveError::NotInstalled {
         path: target.path.clone(),
     };
     match fs_err::symlink_metadata(&target.path) {
@@ -154,7 +166,7 @@ fn remove(
                 .parent()
                 .and_then(Path::parent)
                 .ok_or_else(not_installed)?;
-            // One rename takes the skill out of `skills/`, so it is never left half deleted there.
+            // One rename takes the skill out of `skills/`, so it is never left half removed there.
             let trash = agents.join(format!(".trash-{run}-{index}"));
             fs_err::rename(&target.path, &trash)?;
             match backup {
@@ -170,8 +182,8 @@ fn remove(
     }
 }
 
-fn discard(target: &Target, trash: PathBuf) -> Result<(), DeleteError> {
-    fs_err::remove_dir_all(&trash).map_err(|e| DeleteError::RemainsKept {
+fn discard(target: &Target, trash: PathBuf) -> Result<(), RemoveError> {
+    fs_err::remove_dir_all(&trash).map_err(|e| RemoveError::RemainsKept {
         skill: target.skill.clone(),
         trash,
         reason: e.to_string(),
@@ -179,17 +191,17 @@ fn discard(target: &Target, trash: PathBuf) -> Result<(), DeleteError> {
 }
 
 /// Moves the folder out of the trash into the backup store, or back into the project if that fails.
-fn keep(run: &Run, target: &Target, index: usize, trash: PathBuf) -> Result<(), DeleteError> {
+fn keep(run: &Run, target: &Target, index: usize, trash: PathBuf) -> Result<(), RemoveError> {
     match run.keep(index, target, Change::Deleted, &trash) {
         Ok(None) => Ok(()),
-        Ok(Some(cause)) => Err(DeleteError::RemainsKept {
+        Ok(Some(cause)) => Err(RemoveError::RemainsKept {
             skill: target.skill.clone(),
             trash,
             reason: cause.to_string(),
         }),
         Err(cause) => match fs_err::rename(&trash, &target.path) {
             Ok(()) => Err(cause.into()),
-            Err(reason) => Err(DeleteError::Stranded {
+            Err(reason) => Err(RemoveError::Stranded {
                 skill: target.skill.clone(),
                 trash,
                 cause: cause.to_string(),

@@ -56,7 +56,7 @@ pub(in crate::ui) fn planning(frame: &mut Frame, kind: Kind, tick: usize, area: 
     let what = match kind {
         Kind::Sync => "the sync",
         Kind::Push => "the push",
-        Kind::Delete => "the delete",
+        Kind::Remove => "the remove",
         Kind::Agents => "the AGENTS.md write",
         Kind::Add => "the add",
         Kind::Init => "the new project",
@@ -92,7 +92,7 @@ pub(in crate::ui) fn running(frame: &mut Frame, kind: Kind, done: usize, total: 
     let verb = match kind {
         Kind::Sync => "Syncing",
         Kind::Push => "Pushing",
-        Kind::Delete => "Deleting",
+        Kind::Remove => "Removing",
         Kind::Agents => "Writing",
         Kind::Add => "Adding",
         Kind::Init => "Installing",

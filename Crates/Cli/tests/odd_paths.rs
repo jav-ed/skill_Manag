@@ -66,9 +66,9 @@ fn the_json_documents_survive_such_a_project() {
         !undone["entries"].as_array().unwrap().is_empty(),
         "{undone}"
     );
-    let deleted = json_of(skillmirror(&world).args(["delete", "coding", "--yes", "--json"]));
+    let removed = json_of(skillmirror(&world).args(["remove", "coding", "--yes", "--json"]));
     assert!(
-        !deleted["deleted"].as_array().unwrap().is_empty(),
-        "{deleted}"
+        !removed["removed"].as_array().unwrap().is_empty(),
+        "{removed}"
     );
 }

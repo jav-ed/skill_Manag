@@ -36,6 +36,7 @@ pub fn all_targets(dirs: &[SkillsDir]) -> TargetSet {
 /// One target per project and per named skill, whether or not the folder exists yet (push bypasses opt-in).
 pub fn push_targets(dirs: &[SkillsDir], skills: &[String]) -> Vec<Target> {
     dirs.iter()
+        .filter(|d| d.present)
         .flat_map(|d| {
             skills.iter().map(|skill| Target {
                 project: d.project.clone(),
@@ -60,6 +61,8 @@ fn list_one(dir: &SkillsDir, keep: &(impl Fn(&str) -> bool + Sync)) -> TargetSet
     let mut set = TargetSet::default();
     let entries = match fs_err::read_dir(&dir.dir) {
         Ok(entries) => entries,
+        // A project found by its list has no skills folder before `install`: it holds no skill, which is no problem.
+        Err(e) if !dir.present && e.kind() == std::io::ErrorKind::NotFound => return set,
         Err(e) => {
             set.issues.push(ScanIssue {
                 path: dir.dir.clone(),

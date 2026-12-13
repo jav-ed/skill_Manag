@@ -9,7 +9,7 @@
 #   drv sync [flags]                           sync --yes [flags]                     sync --dry-run --json --all [flags]
 #   drv sync --dry-run [flags]                 sync --dry-run [flags]                 sync --dry-run --json --all [flags]
 #   drv push [flags]                           push --yes [flags]                     push --dry-run --json --all [flags]
-#   go  delete ARGS...                         delete ARGS... --yes                   (none)
+#   go  delete ARGS...                         remove ARGS... --yes                   (none)
 #   go  list ARGS... / --help / --bogus /      same arguments, unchanged              (none)
 #       unknown subcommand / flags only (menu)
 #
@@ -64,7 +64,8 @@ oracle_translate() {
 		TR_PLAN=(sync --dry-run --json --all "$@")
 		;;
 	delete)
-		TR_ARGS=("$@" --yes)
+		# The Rust tool has one name for it: remove (contract row Q78).
+		TR_ARGS=(remove "${@:2}" --yes)
 		;;
 	*)
 		TR_ARGS=("$@")

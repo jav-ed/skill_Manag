@@ -1,4 +1,4 @@
-//! Writing `root`, `mandatory` and `web` into `<vault>/config.yaml` by editing the text, so comments, the
+//! Writing `root`, `mandatory`, `web` and `manifest_path` into `<vault>/config.yaml` by editing the text, so comments, the
 //! order of the keys and every other key stay as the user wrote them.
 
 use std::io::Write;
@@ -17,6 +17,7 @@ pub struct ConfigUpdate<'a> {
     pub root: Option<&'a Path>,
     pub mandatory: Option<&'a [String]>,
     pub web: Option<bool>,
+    pub manifest_path: Option<&'a Path>,
 }
 
 /// Rewrites the named keys in `<vault>/config.yaml`. An existing file that does not parse is an
@@ -44,6 +45,9 @@ pub fn save_config(vault: &Path, update: &ConfigUpdate<'_>) -> Result<(), Config
     if let Some(web) = update.web {
         edited = set_key(&edited, "web", &format!("web: {web}"));
     }
+    if let Some(manifest) = update.manifest_path {
+        edited = set_key(&edited, "manifest_path", &manifest_line(manifest)?);
+    }
     let check = |message: &str| ConfigError::InvalidVaultConfig {
         path: path.clone(),
         message: message.to_string(),
@@ -62,6 +66,14 @@ pub fn save_config(vault: &Path, update: &ConfigUpdate<'_>) -> Result<(), Config
     }
     if update.web.is_some_and(|w| parsed.web != w) {
         return Err(check("the rewritten file does not hold the new web switch"));
+    }
+    if update
+        .manifest_path
+        .is_some_and(|m| parsed.manifest_path.as_deref() != Some(m))
+    {
+        return Err(check(
+            "the rewritten file does not hold the new manifest_path",
+        ));
     }
     write_atomically(&real, &edited, mode)
 }
@@ -98,6 +110,17 @@ fn root_line(root: &Path) -> Result<String, ConfigError> {
         ))
     })?;
     Ok(format!("root: {}", quoted(text)))
+}
+
+/// The path is checked by the parse of the rewritten file, so a bad one is an error and nothing is written.
+fn manifest_line(path: &Path) -> Result<String, ConfigError> {
+    let text = path.to_str().ok_or_else(|| {
+        ConfigError::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("the path {} is not valid UTF-8", path.display()),
+        ))
+    })?;
+    Ok(format!("manifest_path: {}", quoted(text)))
 }
 
 fn mandatory_block(names: &[String]) -> String {

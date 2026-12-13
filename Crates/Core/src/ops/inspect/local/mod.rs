@@ -81,9 +81,11 @@ impl LocalChanges {
 
 /// Compares every skill folder of `project` with the vault. Reads only: nothing is written anywhere.
 pub fn local_changes(workspace: &Workspace, project: &Path) -> Result<LocalChanges, LocalError> {
+    let skills = project.join(".agents").join("skills");
     let dir = SkillsDir {
         project: project.to_path_buf(),
-        dir: project.join(".agents").join("skills"),
+        present: skills.is_dir(),
+        dir: skills,
     };
     let listed = all_targets(std::slice::from_ref(&dir));
     let (known, new): (Vec<Target>, Vec<Target>) = listed

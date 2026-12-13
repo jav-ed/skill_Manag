@@ -192,3 +192,58 @@ fn the_web_switch_is_appended_then_replaced_and_the_rest_of_the_file_stays() {
     );
     assert!(!VaultConfig::load(&vault).unwrap().web);
 }
+
+#[test]
+fn manifest_path_is_written_quoted_and_the_rest_of_the_file_stays() {
+    let tree = TempTree::new();
+    let vault = vault(&tree);
+    std::fs::write(
+        vault.join("config.yaml"),
+        "# my vault\nroot: /old\nmanifest_path: old.toml\nweb: true\n",
+    )
+    .unwrap();
+    save_config(
+        &vault,
+        &ConfigUpdate {
+            manifest_path: Some(std::path::Path::new("Project_Manag/skillmirror.toml")),
+            ..ConfigUpdate::default()
+        },
+    )
+    .unwrap();
+    let text = std::fs::read_to_string(vault.join("config.yaml")).unwrap();
+    assert_eq!(
+        text,
+        "# my vault\nroot: /old\nmanifest_path: \"Project_Manag/skillmirror.toml\"\nweb: true\n"
+    );
+}
+
+#[test]
+fn a_bad_manifest_path_is_refused_and_the_file_stays_untouched() {
+    let tree = TempTree::new();
+    let vault = vault(&tree);
+    std::fs::write(vault.join("config.yaml"), "root: /old\n").unwrap();
+    for bad in [
+        "../up.toml",
+        "/abs.toml",
+        "notes.txt",
+        ".agents/skills.toml",
+        "",
+    ] {
+        let error = save_config(
+            &vault,
+            &ConfigUpdate {
+                manifest_path: Some(std::path::Path::new(bad)),
+                ..ConfigUpdate::default()
+            },
+        )
+        .unwrap_err();
+        assert!(
+            error.to_string().contains("manifest_path"),
+            "{bad}: {error}"
+        );
+    }
+    assert_eq!(
+        std::fs::read_to_string(vault.join("config.yaml")).unwrap(),
+        "root: /old\n"
+    );
+}
