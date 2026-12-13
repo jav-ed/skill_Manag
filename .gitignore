@@ -39,6 +39,8 @@ package-lock.json
 Cursor
 
 
+# installed skills: skillmirror makes them from the vault; the project tracks its skill list
+.agents/skills/*
 .claude/skills
 
 Repos/
