@@ -26,5 +26,14 @@ This repository and the docs repository are independent Git repositories, kept s
   Skillmirror_Docs/        the documentation site (Forgejo ai-tools/skillmirror_Docs)
 ```
 
+## On `mail.zetunweb.com` (g12)
+
+The projects of g12 live under `/home/javed/Desk` (the scan root, set by `SKILLMIRROR_ROOT` in `~/Progs/Settings/Zshell_Settings/exports.zsh`, because the `root:` line in the vault's `config.yaml` is javPc's path). The numbering follows javPc.
+
+| Shortcut | Full path on g12 | Use |
+|---|---|---|
+| `Skill_Vault` | `/home/javed/Desk/Code/07_Coding_Env/05_Skill_Collec` | The same vault as on javPc, cloned from `git.zetunweb.com/ai-tools/skill_Collection`; the pointer file `~/.config/skillmirror/vault` names it. It is only pulled on g12, never edited there |
+| `skillmirror` | `/home/javed/.local/bin/skillmirror` | The binary, installed from javPc by `just g12 deploy` (see [Deployment pipeline](../Architecture/deployment_Pipeline.md)) |
+
 Do not place either repository under `Repos/`; that ignored folder is for disposable upstream clones. Until 2026-11-03 this repository was the workspace folder itself; agent memory is keyed by the folder path, so the memory of the old path was copied to the new one.
 
