@@ -55,7 +55,8 @@ step "status --json: counts" 1 in_world "$L" "$SM" status --json
 want "projects" summary.projects 5; want "in sync" summary.in_sync 1; want "drift" summary.drift 4
 want "outdated" summary.outdated_skills 2; want "mandatory missing" summary.missing_mandatory 4
 want "bridges missing" summary.missing_bridges 4; want "not in the vault" summary.not_in_vault 2
-want "problems in the skill lists" summary.list_problems 4
+# A missing mandatory skill is told once (as missing mandatory), so the lists add no second line for it.
+want "problems in the skill lists" summary.list_problems 0
 step "status: what differs, per project" 1 in_world "$L" "$SM" status
 has "outdated (1 file added, 1 file changed)"; has "outdated (1 file changed)"; has "mandatory, not installed"
 has "not in the vault, sync leaves it alone"; has "bridge to .agents/skills not made"

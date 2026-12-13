@@ -4,6 +4,7 @@
 mod common;
 
 use common::{json_of, skillmirror};
+use predicates::prelude::*;
 use predicates::str::contains;
 use skillmirror_testkit::World;
 
@@ -121,5 +122,53 @@ fn a_project_without_a_list_and_without_skills_is_not_found() {
         !projects
             .iter()
             .any(|p| p["project"].as_str().unwrap().ends_with("/other"))
+    );
+}
+
+#[test]
+fn a_mandatory_skill_that_is_not_installed_is_told_once_not_again_as_a_list_problem() {
+    let world = world("skills = [\"tmux\"]\n");
+    // The project has a skills folder, so `push` sees it and reports the mandatory skill by itself.
+    world.project_file(
+        "fresh/.agents/skills/tmux/SKILL.md",
+        "---\nname: tmux\n---\n",
+    );
+    let project = fresh_status(&world);
+    assert_eq!(project["missing_mandatory"][0], "coding");
+    let told_twice = project["list_issues"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|i| i["name"] == "coding");
+    assert!(!told_twice, "coding is told twice: {project}");
+    skillmirror(&world)
+        .arg("status")
+        .assert()
+        .stdout(contains("mandatory, not installed"))
+        .stdout(contains("skill list, missing").not());
+}
+
+#[test]
+fn a_skill_of_the_list_that_is_not_installed_is_still_a_list_problem() {
+    let world = world("skills = [\"tmux\"]\n");
+    world.project_file(
+        "fresh/.agents/skills/other/SKILL.md",
+        "---\nname: other\n---\n",
+    );
+    let project = fresh_status(&world);
+    let kinds: Vec<_> = project["list_issues"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            (
+                i["kind"].as_str().unwrap().to_string(),
+                i["name"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect();
+    assert!(
+        kinds.contains(&("missing".into(), "tmux".into())),
+        "{kinds:?}"
     );
 }
