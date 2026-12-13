@@ -1,4 +1,4 @@
-//! `remove` (the same command as `remove`) takes the skill out of the project and its name out of the list.
+//! `remove` takes skills out of the project and their names out of the list.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 mod common;
 
@@ -15,6 +15,7 @@ fn world(list: &str) -> World {
     let world = World::standard();
     world
         .vault_file("web/seo/SKILL.md", "seo v1")
+        .vault_file("other/extra-one/SKILL.md", "extra v1")
         .vault_config_with(&["coding", "tmux"], CONFIG)
         .commit_vault();
     world.project_file(&format!("fresh/{LIST}"), list);
@@ -53,17 +54,6 @@ fn remove_takes_the_skill_and_its_name_and_says_alhamdulillah() {
 }
 
 #[test]
-fn remove_is_the_same_command() {
-    let world = world("skills = [\"seo\"]\n");
-    skillmirror(&world)
-        .args(["remove", "seo", "--yes", "--project"])
-        .arg(world.root().join("fresh"))
-        .assert()
-        .success();
-    assert!(list_text(&world).contains("skills = []"));
-}
-
-#[test]
 fn a_skill_the_list_names_and_the_project_lacks_is_cleaned_out_of_the_list_only() {
     let world = world("skills = [\"seo\"]\n");
     std::fs::remove_dir_all(world.root().join("fresh/.agents/skills/seo")).unwrap();
@@ -85,13 +75,13 @@ fn a_skill_that_is_neither_installed_nor_listed_is_a_hard_error() {
 }
 
 #[test]
-fn a_skill_that_comes_through_a_group_is_removed_and_the_list_says_who_may_ask_again() {
+fn a_skill_that_a_group_still_asks_for_is_removed_and_the_command_says_install_brings_it_back() {
     let world = world("groups = [\"web\"]\n");
     remove(&world, "seo")
         .assert()
         .success()
-        .stdout(contains("is not named in the skill list"))
-        .stdout(contains("skillmirror check"));
+        .stdout(contains("still asked for"))
+        .stdout(contains("skillmirror install"));
     assert!(!world.exists("projects/fresh/.agents/skills/seo"));
     assert!(list_text(&world).contains("groups = [\"web\"]"));
 }
@@ -153,4 +143,51 @@ fn json_carries_the_lists() {
     let json = json_of(remove(&world, "seo").arg("--json"));
     assert_eq!(json["lists"][0]["state"], "done");
     assert_eq!(json["lists"][0]["removed"][0], "skill seo");
+}
+
+#[test]
+fn several_names_are_one_run_one_list_write_and_one_undo() {
+    let world = world("skills = [\"seo\", \"extra-one\"]\n");
+    skillmirror(&world)
+        .args(["remove", "seo", "extra-one", "--yes", "--project"])
+        .arg(world.root().join("fresh"))
+        .assert()
+        .success()
+        .stdout(contains("- skill seo"))
+        .stdout(contains("- skill extra-one"));
+    assert!(!world.exists("projects/fresh/.agents/skills/seo"));
+    assert!(!world.exists("projects/fresh/.agents/skills/extra-one"));
+    assert!(list_text(&world).contains("skills = []"));
+    // One run: one undo brings back both folders and the list.
+    skillmirror(&world)
+        .args(["undo", "--yes"])
+        .assert()
+        .success();
+    assert!(world.exists("projects/fresh/.agents/skills/seo"));
+    assert!(world.exists("projects/fresh/.agents/skills/extra-one"));
+    assert!(list_text(&world).contains("\"seo\", \"extra-one\""));
+}
+
+#[test]
+fn one_name_that_is_not_installed_stops_the_whole_command_before_anything_is_removed() {
+    let world = world("skills = [\"seo\", \"extra-one\"]\n");
+    skillmirror(&world)
+        .args(["remove", "seo", "nosuch", "--yes", "--project"])
+        .arg(world.root().join("fresh"))
+        .assert()
+        .code(3)
+        .stderr(contains("nosuch"));
+    assert!(world.exists("projects/fresh/.agents/skills/seo"));
+    assert!(list_text(&world).contains("\"seo\", \"extra-one\""));
+}
+
+#[test]
+fn a_skill_nobody_asks_for_gets_no_warning() {
+    let world = world("skills = [\"seo\", \"extra-one\"]\n");
+    // extra-one is dropped from the list by hand first, so nothing names it any more
+    world.project_file(&format!("fresh/{LIST}"), "skills = [\"seo\"]\n");
+    remove(&world, "extra-one")
+        .assert()
+        .success()
+        .stdout(contains("still asked for").not());
 }

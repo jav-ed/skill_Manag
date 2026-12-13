@@ -14,7 +14,9 @@ pub enum ListIssueKind {
     Unknown,
     /// The project needs it and it is not installed: `install` makes it.
     Missing,
-    /// Installed, but neither needed nor local: add it to the list, or remove the skill.
+    /// The vault has it, it is installed, and the project neither needs nor lists it as local: add it to the
+    /// list, or remove the skill. A skill the vault does not have is the project's own business and never
+    /// reported.
     Extra,
     /// Listed as local and not installed in this project.
     LocalMissing,
@@ -78,8 +80,9 @@ pub fn check_list(
             message: None,
         });
     }
+    let in_vault = |name: &String| workspace.vault.skills.contains_key(name);
     for name in installed.difference(&wanted) {
-        if !manifest.local.contains(name) {
+        if !manifest.local.contains(name) && in_vault(name) {
             issues.push(ListIssue {
                 kind: ListIssueKind::Extra,
                 name: name.clone(),
@@ -96,7 +99,14 @@ pub fn check_list(
             message: None,
         });
     }
-    if let Some(found) = git_state::read(project, &installed, &manifest.local)? {
+    // Skills the vault does not have are left alone, like the local ones: git may track them as it likes.
+    let own: Vec<String> = manifest
+        .local
+        .iter()
+        .cloned()
+        .chain(installed.iter().filter(|n| !in_vault(n)).cloned())
+        .collect();
+    if let Some(found) = git_state::read(project, &installed, &own)? {
         issues.extend(git_issues(&found));
     }
     issues.sort_by(|a, b| (a.kind, &a.name).cmp(&(b.kind, &b.name)));

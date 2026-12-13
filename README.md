@@ -12,17 +12,19 @@ Built by [javedab.com](https://javedab.com). Get in touch if you want help with 
 
 ## The problem
 
-Agent skills live in `.agents/skills/<name>/` inside each project. When you maintain several projects, the same skill files end up copied everywhere. The moment you improve a skill in one place, every other project is out of date.
+Agent skills live in `.agents/skills/<name>/` inside each project. When you maintain several projects, the same skill files end up copied everywhere, and each copy is committed in its own repository. The moment you improve a skill in one place, every other project is out of date, and every repository carries files that belong to someone else.
 
-Symlinks would solve this, but they break over SSH and are not tracked properly in git.
+Symlinks would solve the first part, but they break over SSH.
 
 ## The solution
 
 `skillmirror` knows two things: your **vault** (one git folder where you write and maintain your skills) and your **root** (the folder that contains all your projects).
 
-It walks every project under the root, finds every `.agents/skills/<name>/` folder, and for any skill that also exists in the vault, replaces the project copy with the vault version. The copy is a mirror, not an overlay: the folder is swapped as a whole, so no stale file of an older version survives. Files are copied, never linked, so projects stay git-tracked and work over SSH.
+Each project keeps a short **skill list**, a TOML file that names the skills it needs (see [The skill list](#the-skill-list)). Git tracks that list and ignores `.agents/skills/`. `skillmirror install` makes the skills from the vault, the latest versions, so a fresh clone gets them with one command.
 
-**Key rule: `sync` only updates skills a project already has.** It never installs a skill into a project that has not opted in. Each project controls its own skill set by what it has in `.agents/skills/`. Installing something new is a separate, explicit act: `add`, `init` or `push`.
+It walks every project under the root, finds every `.agents/skills/<name>/` folder, and for any skill that also exists in the vault, replaces the project copy with the vault version. The copy is a mirror, not an overlay: the folder is swapped as a whole, so no stale file of an older version survives. Files are copied, never linked, so they work over SSH.
+
+**Key rule: `sync` only updates skills a project already has.** It never installs a skill into a project that has not opted in. A project chooses its skills in its list. Installing something new is a separate, explicit act: `install`, `add`, `init` or `push`.
 
 ```
 vault/
@@ -35,12 +37,14 @@ vault/
 
 projects/
   project-A/
-    .agents/skills/
-      coding/    <- exists, so it is updated from the vault
-                    doc-start is not here, so it is NOT touched
+    skillmirror.toml   <- the skill list: tracked by the project's git
+    .agents/skills/    <- made from the vault, ignored by git
+      coding/          <- exists, so it is updated from the vault
+                          doc-start is not here, so it is NOT touched
   project-B/
+    skillmirror.toml
     .agents/skills/
-      astro/     <- exists, so it is updated from the vault
+      astro/           <- exists, so it is updated from the vault
 ```
 
 ## Install
@@ -85,13 +89,15 @@ Every command accepts `--vault <DIR>` and `--root <DIR>`. Commands that write as
 | `skillmirror` | Opens the interface when stdin and stdout are terminals |
 | `sync [SKILL...] [--group P] [--profile N] [--project DIR] [--dry-run] [--check] [--yes] [--json] [--all]` | Updates the skills each project already has; never adds one. Names, `--group`, `--profile` and `--project` limit it to some skills or one project. `--check` writes nothing and exits 1 when something differs |
 | `push [SKILL...] [--project DIR]` | Installs the vault's mandatory skills into every project that has a skills folder, or only the named ones, or only one project |
-| `add [SKILL...] [--group PATH] [--profile NAME] [--project DIR]` | Installs skills, whole vault folders or profiles into one existing project |
-| `init DIR [SKILL...] [--group] [--profile] [--no-git] [--no-scaffold] [--no-mandatory] [--no-agents-md]` | Makes a new project: a git repository on `main`, the mandatory skills plus a selection, an `AGENTS.md` (see [AGENTS.md](#agentsmd)) and the doc-start scaffold (see [A new project](#a-new-project)) |
+| `install [--project DIR] [--dry-run] [--yes] [--json]` | Makes the skills a project's list names, and the mandatory ones, from the vault, the latest versions. It never removes a skill |
+| `check [--project DIR] [--json]` | Reads the project's list and compares it with the vault and the installed skills: `unknown`, `missing`, `extra` (a skill the vault has, installed, not in the list), `local`; in a git repository also `git-tracks` and `not-ignored`. Skills the vault does not have are left alone. It prints the `install` and `remove` commands that fix what it found. Writes nothing; exit 1 when something is wrong |
+| `add [SKILL...] [--group PATH] [--profile NAME] [--project DIR]` | Installs skills, whole vault folders or profiles into one existing project, and writes the names into its list |
+| `init DIR [SKILL...] [--group] [--profile] [--no-git] [--no-scaffold] [--no-mandatory] [--no-agents-md]` | Makes a new project: a git repository on `main`, the mandatory skills plus a selection, its skill list, an `AGENTS.md` (see [AGENTS.md](#agentsmd)) and the doc-start scaffold (see [A new project](#a-new-project)) |
 | `agents status [--project DIR] [--all] [--json]` | How the `AGENTS.md` of every project stands against the text: current, outdated, edited by hand, missing, without a block. Writes nothing; exit 1 when any is not current |
 | `agents sync [--project DIR] [--force] [--dry-run] [--diff] [--yes]` | Rewrites the autogenerated block of the `AGENTS.md` files where the text changed; the rest of each file is left alone |
 | `agents add [--project DIR] [--dry-run] [--yes]` | Makes `AGENTS.md` in a project that has none, or puts the block in front of a file that has none |
 | `agents seed [--dry-run] [--json]` | Writes the built-in text to `<vault>/project-files/AGENTS.md` so you can edit it; stops if the file is there |
-| `remove NAME [--project DIR]` | Removes one skill from every project, or from one, and its name from the skill list |
+| `remove NAME... [--project DIR]` | Removes skills from every project, or from one, and their names from the skill list. With several names it is one run, so one `undo` brings them all back. Always give `--project` when you mean one project |
 | `list` | Every installed skill folder, with the ones the vault lacks marked |
 | `skills [--group PATH]` | The vault as a tree of groups |
 | `info SKILL [--json]` | One skill from every side: group, description, the files that are copied and the ones git does not track, the profiles that name it, and what it is in each project |
@@ -113,15 +119,30 @@ Every command accepts `--vault <DIR>` and `--root <DIR>`. Commands that write as
 
 Exit codes: `0` done or nothing differs, `1` drift found (`--check`, `status`, `agents status`, `diff`, a dry run of `bridge`), `2` the command line cannot be carried out as given, `3` a hard error (bad configuration, missing vault, unreadable root), `4` the command ran but some targets failed. A failure in one project never stops the others and never leaves a half written skill folder.
 
+## The skill list
+
+A project names its skills in one TOML file, at the path that `manifest_path` gives in the vault's `config.yaml` (built in: `skillmirror.toml` in the project root; `skillmirror config manifest-path PATH` sets it). Every project has one:
+
+```toml
+profiles = ["docs-site"]        # profiles of the vault config
+groups   = ["web/seo"]          # vault folders
+skills   = ["fuma", "search"]   # skills by name
+local    = ["tanstack-cli"]     # skills only this project has: stay in git, not fetched, replaced or removed
+```
+
+The vault's mandatory skills come on their own and are not listed. A missing key means empty; an unknown key, a wrong type or a name that is not plain is a hard error that names the key. The project's `.gitignore` holds `.agents/skills/*`, a line `!.agents/skills/<name>/` for each local skill, and `.claude/`.
+
+`install` makes what the list names, `add` and `remove` change the list together with the skills in one backup run (so `undo` brings back both), and `check` says what is wrong. A list edited after a plan was made is never overwritten: the write stops and asks to run the command again. `doctor` reads every list, warns about a list left at the built-in place while the vault names another, and about a leftover `.stage-` file beside a list.
+
 ## A new project
 
 `skillmirror init DIR` makes the folder and then, in this order:
 
 1. **A git repository on the branch `main`**, with no remote. When `DIR` is inside a repository already, none is made, so there is never a repository inside a repository. `--no-git` skips it.
-2. **The skills** (the mandatory ones plus your selection) and the `AGENTS.md`.
+2. **The skills** (the mandatory ones plus your selection), the skill list that names the selection, and the `AGENTS.md`.
 3. **The scaffold**, made by the project's own copy of the doc-start skill: skillmirror runs its `Code/bootstrap.sh`, which makes `Project_Manag/Docs`, `Scratch/` with its folders, `Repos/`, the `.gitignore` lines for both and the `just scratch-clean` recipe. The skill stays the one place that says what a new project looks like; change it there and every new project follows. `--no-scaffold` skips it.
 
-The scaffold needs the doc-start skill among the installed skills and its scripts tracked in the vault. Without them `init` stops with an error before it makes anything; make the skill mandatory (`skillmirror mandatory add doc-start`) or pass `--no-scaffold`. If the script itself fails, the skills stay, the exit code is `4` and the message names the command to run again. `undo` takes back the skills and the `AGENTS.md` of the run; the folder, the repository and the scaffold stay.
+The scaffold needs the doc-start skill among the installed skills and its scripts tracked in the vault. Without them `init` stops with an error before it makes anything; make the skill mandatory (`skillmirror mandatory add doc-start`) or pass `--no-scaffold`. If the script itself fails, the skills stay, the exit code is `4` and the message names the command to run again. `undo` takes back the skills, the list and the `AGENTS.md` of the run; the folder, the repository and the scaffold stay.
 
 ## AGENTS.md
 
@@ -162,11 +183,11 @@ The built-in text names the skills `doc-start`, `coding` and `file-tree-optimiza
 |---|---|
 | Override | Opens on the project around the folder you started in (or lists the ones below it to pick from) and shows its skills against the vault: edited, behind, new. Nothing is read before the entry is opened. Space ticks an edited skill, `a` all of them, `s` also updates the other projects that have them; Enter asks, then replaces the vault's copy. The old copy is kept for History |
 | Sync, Push | Pick skills, see what would be written (`v` shows the changes side by side, see below), confirm, run. A pane beside the list (under it on a terminal narrower than 100 columns) follows the cursor and names the projects of the skill: `tab` switches it between the projects that would change, the others, and all of them; `p` (or a click on `↔`) writes them short (`parent/project`) or long (the path below your scan root); `f` filters them; `ctrl+d` and `ctrl+u` scroll it |
-| List | Every installed skill; `/` filters, space selects, `s` syncs and `d` deletes the selection in place |
+| List | Every installed skill; `/` filters, space selects, `s` syncs and `d` removes the selection in place |
 | Skills | The vault's skills with a detail card for the one under the cursor: description, files, profiles, and what it is in each project. Read-only; `/` filters |
-| Delete | Nothing is pre-selected; you pick, then confirm. The pane names every project the skill would be removed from |
+| Remove | Nothing is pre-selected; you pick, then confirm. The pane names every project the skill would be removed from, and the lists that lose its name |
 | Agents | Every project with the state of its `AGENTS.md`; the ones whose block is out of date are ticked. Pick, read the changes with `v`, confirm; only the block is written |
-| Add | Pick the project folder, then vault skills to install into it |
+| Add | Pick the project folder, then vault skills to install into it; the question shows the names the list gains |
 | Init | Pick a parent folder, name the new project, tick skills (the mandatory ones are ticked). `g` leaves the git repository out, `m` the `AGENTS.md`, `d` the scaffold |
 | History | The backup runs, newest first; pick one to undo it |
 | Setup | Pick the vault and the root, tick the mandatory skills, save |

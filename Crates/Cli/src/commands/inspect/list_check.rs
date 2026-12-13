@@ -23,9 +23,9 @@ pub(in crate::commands) fn run(cli: &Cli, args: &CheckArgs) -> Result<Exit, CliE
     };
     let check = ops::check_list(&workspace, &project, &list, path)?;
     if args.json {
-        output::line(&ListCheckJson::of(&check).render()?);
+        output::line(&ListCheckJson::of(&check, args.project.as_deref()).render()?);
     } else {
-        output::print(&output::render_list_check(&check));
+        output::print(&output::render_list_check(&check, args.project.as_deref()));
     }
     Ok(if check.is_clean() {
         Exit::Clean

@@ -25,12 +25,56 @@ pub(super) fn explain(issue: &ListIssue) -> String {
             format!("{} {:?} is not in the vault", issue.origin, issue.name)
         }),
         ListIssueKind::Missing => "the list needs it and it is not installed (`skillmirror install` makes it)".to_string(),
-        ListIssueKind::Extra => "installed, but not in the list and not local: add it to the list, or remove the skill".to_string(),
+        ListIssueKind::Extra => "in the vault and installed, but the list does not name it: remove it, or add it to the list".to_string(),
         ListIssueKind::LocalMissing => "listed as local, but this project does not have it: remove it from `local`, or add the skill".to_string(),
     }
 }
 
-pub(crate) fn render_list_check(check: &ListCheck) -> String {
+/// The commands that make the project agree with its list: `install` for the missing skills, `remove` for the
+/// extra ones. `remove` always names the project, because without `--project` it takes the skill out of every
+/// project below the root. `project_arg` is the project as the user gave it to `check`, if they did.
+pub(crate) fn fix_commands(
+    check: &ListCheck,
+    project_arg: Option<&std::path::Path>,
+) -> Vec<String> {
+    let names = |kind| -> Vec<&str> {
+        check
+            .issues
+            .iter()
+            .filter(|i| i.kind == kind)
+            .map(|i| i.name.as_str())
+            .collect()
+    };
+    let quote = |p: &std::path::Path| {
+        let text = p.display().to_string();
+        if text.contains(char::is_whitespace) {
+            format!("'{text}'")
+        } else {
+            text
+        }
+    };
+    let mut commands = Vec::new();
+    if !names(ListIssueKind::Missing).is_empty() {
+        commands.push(match project_arg {
+            Some(p) => format!("skillmirror install --project {}", quote(p)),
+            None => "skillmirror install".to_string(),
+        });
+    }
+    let extra = names(ListIssueKind::Extra);
+    if !extra.is_empty() {
+        commands.push(format!(
+            "skillmirror remove {} --project {}",
+            extra.join(" "),
+            quote(&check.project)
+        ));
+    }
+    commands
+}
+
+pub(crate) fn render_list_check(
+    check: &ListCheck,
+    project_arg: Option<&std::path::Path>,
+) -> String {
     let mut out = String::new();
     putln!(out, "{NAME}● {}{NAME:#}", check.project.display());
     putln!(out, "  {MUTED}list: {}{MUTED:#}", check.list.display());
@@ -60,6 +104,16 @@ pub(crate) fn render_list_check(check: &ListCheck) -> String {
         "\n{} in the skill list.",
         plural(check.issues.len(), "problem")
     );
+    let fixes = fix_commands(check, project_arg);
+    if !fixes.is_empty() {
+        putln!(
+            out,
+            "{MUTED}To make the project agree with its list:{MUTED:#}"
+        );
+        for command in &fixes {
+            putln!(out, "  {command}");
+        }
+    }
     out
 }
 
@@ -78,10 +132,12 @@ pub(crate) struct ListCheckJson<'a> {
     wanted: usize,
     clean: bool,
     issues: Vec<IssueRow<'a>>,
+    /// The commands that make the project agree with its list.
+    fix: Vec<String>,
 }
 
 impl<'a> ListCheckJson<'a> {
-    pub(crate) fn of(check: &'a ListCheck) -> Self {
+    pub(crate) fn of(check: &'a ListCheck, project_arg: Option<&std::path::Path>) -> Self {
         Self {
             project: &check.project,
             list: &check.list,
@@ -97,6 +153,7 @@ impl<'a> ListCheckJson<'a> {
                     message: explain(i),
                 })
                 .collect(),
+            fix: fix_commands(check, project_arg),
         }
     }
 

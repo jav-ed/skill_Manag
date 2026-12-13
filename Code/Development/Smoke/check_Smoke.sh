@@ -61,7 +61,7 @@ printf 'about the vault repository itself\n' > "$V/AGENTS.md"
 # the scaffold of a new project is the script of the doc-start skill; this stand-in makes what the checks look for
 step "new skill doc-start" 0 "$SM" new doc-start --vault "$V" --root "$R"
 mkdir -p "$V/doc-start/Code" "$V/doc-start/Templates"
-printf 'set -e\ncd "$1"\nmkdir -p Scratch Repos\nprintf "Repos/\\nScratch/\\n.agents/skills/*\\n.claude/skills\\n" >> .gitignore\necho "  created: Scratch/"\n' > "$V/doc-start/Code/bootstrap.sh"
+printf 'set -e\ncd "$1"\nmkdir -p Scratch Repos\nprintf "Repos/\\nScratch/\\n.agents/skills/*\\n.claude/\\n" >> .gitignore\necho "  created: Scratch/"\n' > "$V/doc-start/Code/bootstrap.sh"
 printf '#!/usr/bin/env bash\n' | tee "$V/doc-start/Code/install_Scratch.sh" > "$V/doc-start/Templates/clean_Scratch.sh"
 (cd "$V" && git add -A && git commit -qm doc-start)
 step "mandatory add" 0 "$SM" mandatory add alpha doc-start --vault "$V" --root "$R"
