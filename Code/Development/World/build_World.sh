@@ -2,7 +2,7 @@
 # Builds the sandbox world: a throwaway HOME with a skill vault and projects in every state skillmirror tells apart.
 #
 # usage: build_World.sh DIR [lab|first-run]
-#   lab        the vault with its history and five projects (in sync, behind, edited, new, missing, outdated, ...)
+#   lab        the vault with its history and five projects (in sync, behind, edited, new, missing, differing, ...)
 #   first-run  no vault yet, three projects that carry the same copy of one skill (the Getting started story)
 # DIR must not exist or be empty. Needs bash and git. The lab also needs a skillmirror binary (SKILLMIRROR_BIN, else
 # the one on PATH), because only the tool can write the AGENTS.md blocks; everything else is plain files and git, so

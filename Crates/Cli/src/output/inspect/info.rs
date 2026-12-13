@@ -16,7 +16,7 @@ const FILES_SHOWN: usize = 12;
 struct ProjectEntry {
     #[serde(serialize_with = "crate::output::lossy::path")]
     project: PathBuf,
-    /// `up_to_date`, `outdated`, `mandatory_missing`, `not_in_vault` or `problem`.
+    /// `up_to_date`, `differs`, `mandatory_missing`, `not_in_vault` or `problem`.
     state: &'static str,
     files_added: Option<usize>,
     files_changed: Option<usize>,
@@ -38,8 +38,8 @@ impl ProjectEntry {
         };
         match &entry.state {
             SkillState::Current => {}
-            SkillState::Outdated(o) => {
-                out.state = "outdated";
+            SkillState::Differs(o) => {
+                out.state = "differs";
                 out.files_added = Some(o.added);
                 out.files_changed = Some(o.changed);
                 out.files_removed = Some(o.removed);
@@ -198,7 +198,7 @@ fn file_list(out: &mut String, files: &[String]) {
 fn project_line(out: &mut String, entry: &ProjectState) {
     let (symbol, style, text) = match &entry.state {
         SkillState::Current => ("✓", SUCCESS, "up to date".to_string()),
-        SkillState::Outdated(o) => ("~", WARNING, format!("outdated ({})", file_counts(o))),
+        SkillState::Differs(o) => ("~", WARNING, format!("differs ({})", file_counts(o))),
         SkillState::MissingMandatory => ("+", WARNING, "mandatory, not installed".to_string()),
         SkillState::NotInVault => ("?", MUTED, "not in the vault".to_string()),
         SkillState::Problem(p) => ("✗", ERROR, p.message.clone()),

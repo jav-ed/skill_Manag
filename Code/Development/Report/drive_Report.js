@@ -38,8 +38,8 @@ function check(ok, what) {
   check(bg !== "rgb(251, 251, 250)", "the dark theme changes the background (" + bg + ")");
   if (shots) { await page.screenshot({ path: shots + "/dark.png", fullPage: true }); }
 
-  const link = await page.$("td.outdated a");
-  check(link !== null, "an outdated cell is a link");
+  const link = await page.$("td.differs a");
+  check(link !== null, "a cell that differs is a link");
   if (link) {
     await link.click();
     await page.waitForTimeout(100);

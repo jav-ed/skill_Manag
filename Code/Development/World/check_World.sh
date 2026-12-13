@@ -53,12 +53,12 @@ step "skills: groups and nesting" 0 in_world "$L" "$SM" skills; has "Web_Skills/
 
 step "status --json: counts" 1 in_world "$L" "$SM" status --json
 want "projects" summary.projects 5; want "in sync" summary.in_sync 1; want "drift" summary.drift 4
-want "outdated" summary.outdated_skills 2; want "mandatory missing" summary.missing_mandatory 4
+want "differs" summary.differing_skills 2; want "mandatory missing" summary.missing_mandatory 4
 want "bridges missing" summary.missing_bridges 4; want "not in the vault" summary.not_in_vault 2
 # A missing mandatory skill is told once (as missing mandatory), so the lists add no second line for it.
 want "problems in the skill lists" summary.list_problems 0
 step "status: what differs, per project" 1 in_world "$L" "$SM" status
-has "outdated (1 file added, 1 file changed)"; has "outdated (1 file changed)"; has "mandatory, not installed"
+has "differs (1 file added, 1 file changed)"; has "differs (1 file changed)"; has "mandatory, not installed"
 has "not in the vault, sync leaves it alone"; has "bridge to .agents/skills not made"
 step "status: the healthy project" 0 in_world "$L" "$SM" status --project "$R/atlas-api"; has "1 project: 1 in sync"
 
@@ -84,7 +84,7 @@ step "sync: plans two updates and adds nothing" 0 in_world "$L" "$SM" sync --dry
 # ---- a sync replaces what a project edited, undo brings it back, promote takes it into the vault --------
 step "sync" 0 in_world "$L" "$SM" sync --yes; has "Backup: run"
 file_hasnt "$R/infra/.agents/skills/coding/SKILL.md" "Prefer small functions" "the edit made in infra is replaced" "the edit made in infra survived the sync"
-step "status after the sync: only the mandatory skills and bridges are left" 1 in_world "$L" "$SM" status; has "0 skill folders outdated"
+step "status after the sync: only the mandatory skills and bridges are left" 1 in_world "$L" "$SM" status; has "0 skill folders differ"
 step "undo" 0 in_world "$L" "$SM" undo --yes
 file_has "$R/infra/.agents/skills/coding/SKILL.md" "Prefer small functions" "undo brought the edit back" "undo did not bring the edit back"
 step "promote" 0 in_world "$L" bash -c "cd '$R/infra' && '$SM' promote coding --yes"; has "Staged in git, not committed"

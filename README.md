@@ -101,7 +101,7 @@ Every command accepts `--vault <DIR>` and `--root <DIR>`. Commands that write as
 | `list` | Every installed skill folder, with the ones the vault lacks marked |
 | `skills [--group PATH]` | The vault as a tree of groups |
 | `info SKILL [--json]` | One skill from every side: group, description, the files that are copied and the ones git does not track, the profiles that name it, and what it is in each project |
-| `status [SKILL...] [--group P] [--project DIR] [--all]` | How every project stands against the vault: outdated, mandatory missing, not in the vault. Exit 1 when something differs |
+| `status [SKILL...] [--group P] [--project DIR] [--all]` | How every project stands against the vault: skill copies that differ from it (the tool cannot tell which side is newer), mandatory missing, not in the vault. Exit 1 when something differs |
 | `diff [SKILL] [--project DIR] [--stat]` | The lines a sync would bring in and take away, as unified diffs |
 | `report [-o FILE] [--open]` | One self-contained HTML page: skills against projects, the vault tree, diffs, a filter, dark mode |
 | `web [--allow-write] [--port N] [--open] [--idle-timeout MINUTES]` | The same views live in your browser, served on 127.0.0.1 only behind a link that works once. With `--allow-write` the pages can also run sync, push and undo, each after showing its plan with the diffs |
@@ -252,7 +252,7 @@ profiles:                           # named selections for add and init; optiona
 
 Precedence, highest first: `--vault` and `--root`, the environment variables `SKILLMIRROR_VAULT` and `SKILLMIRROR_ROOT`, then the files above. The old `SKILL_MANAG_*` variables are refused with a message that names their replacement. Unknown keys in `config.yaml` are an error, not ignored.
 
-Built-in skips apply on top: `.git`, `node_modules`, `vendor`, `dist`, `build`, `out`, `target`, `.next`, `.nuxt`, `.venv`, `__pycache__`, `.tox`, `.pytest_cache`, `.cache`, `.turbo`, `.parcel-cache`.
+Built-in skips apply on top: `.git`, `node_modules`, `vendor`, `dist`, `build`, `out`, `target`, `.next`, `.nuxt`, `.venv`, `venv`, `site-packages`, `__pycache__`, `.tox`, `.pytest_cache`, `.cache`, `.turbo`, `.parcel-cache`.
 
 ### Groups and profiles
 

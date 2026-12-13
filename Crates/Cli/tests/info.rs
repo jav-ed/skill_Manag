@@ -19,7 +19,7 @@ fn the_text_names_group_files_and_the_state_in_each_project() {
         .stdout(contains("2 copied"))
         .stdout(contains("ref.md"))
         .stdout(contains("Installed in 1 of 3 projects"))
-        .stdout(contains("outdated (1 file added, 1 file changed)"));
+        .stdout(contains("differs (1 file added, 1 file changed)"));
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn the_json_document_carries_the_same_facts() {
         .iter()
         .map(|p| p["state"].as_str().unwrap())
         .collect();
-    assert_eq!(states.iter().filter(|s| **s == "outdated").count(), 2);
+    assert_eq!(states.iter().filter(|s| **s == "differs").count(), 2);
     assert_eq!(
         states.iter().filter(|s| **s == "mandatory_missing").count(),
         1

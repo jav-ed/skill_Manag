@@ -20,7 +20,7 @@ expression: ui.screen()
  1 project, 1 to update
  [Affected 1]  Others 0  All 1
  ↔ [short]  long   f filter
- one  outdated (2 files)
+ one  differs (2 files)
 
 
 

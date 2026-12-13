@@ -17,7 +17,7 @@ use crate::server::views::{project_label, root_of};
 #[derive(Serialize)]
 struct Where {
     project: String,
-    /// `current`, `outdated`, `missing`, `not_in_vault` or `problem`.
+    /// `current`, `differs`, `missing`, `not_in_vault` or `problem`.
     state: &'static str,
     detail: Option<String>,
 }
@@ -67,11 +67,11 @@ fn places(snapshot: &Snapshot) -> BTreeMap<String, Vec<Where>> {
         for name in &p.up_to_date {
             put(name, &p.project, "current", None);
         }
-        for o in &p.outdated {
+        for o in &p.differs {
             put(
                 &o.skill,
                 &p.project,
-                "outdated",
+                "differs",
                 Some(counted(o.added, o.changed, o.removed)),
             );
         }

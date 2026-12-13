@@ -20,7 +20,7 @@ expression: ui.screen()
  1 projec│               [ y  Sync ]        [ n  Cancel ]             │
  [Affecte╰────────────────────────────────────────────────────────────╯
  ↔ [short]  long   f filter
- one  outdated (2 files)
+ one  differs (2 files)
 
 
 

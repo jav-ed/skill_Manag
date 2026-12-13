@@ -99,26 +99,23 @@ async fn applying_a_plan_writes_exactly_it_and_keeps_a_backup() {
 async fn the_overview_looks_at_the_disk_again_after_a_write() {
     let server = Server::new(true);
     let cookie = server.login().await;
-    let outdated = |view: &serde_json::Value| -> Vec<String> {
+    let differs = |view: &serde_json::Value| -> Vec<String> {
         view["projects"]
             .as_array()
             .unwrap()
             .iter()
-            .flat_map(|p| p["outdated"].as_array().unwrap())
+            .flat_map(|p| p["differs"].as_array().unwrap())
             .map(|o| o["skill"].as_str().unwrap().to_string())
             .collect()
     };
     let before = server.read(&cookie, "/api/overview").await;
-    assert!(
-        outdated(&before).contains(&"coding".to_string()),
-        "{before}"
-    );
+    assert!(differs(&before).contains(&"coding".to_string()), "{before}");
 
     let made = plan(&server, &cookie, "sync", &["coding"]).await;
     apply(&server, &cookie, &made).await;
 
     let after = server.read(&cookie, "/api/overview").await;
-    assert!(!outdated(&after).contains(&"coding".to_string()), "{after}");
+    assert!(!differs(&after).contains(&"coding".to_string()), "{after}");
 }
 
 #[tokio::test]

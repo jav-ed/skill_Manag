@@ -10,10 +10,10 @@ fn look(cell: Option<&Cell>) -> (&'static str, &'static str, String) {
     match cell {
         None => ("absent", "·", "not installed".to_string()),
         Some(Cell::Current) => ("current", "✓", "up to date".to_string()),
-        Some(Cell::Outdated(files)) => (
-            "outdated",
+        Some(Cell::Differs(files)) => (
+            "differs",
             "~",
-            format!("outdated: {} to change", files.len()),
+            format!("differs from the vault: {} to change", files.len()),
         ),
         Some(Cell::MissingMandatory) => ("missing", "+", "mandatory, not installed".to_string()),
         Some(Cell::NotInVault) => ("notinvault", "?", "the vault has no such skill".to_string()),
@@ -25,7 +25,7 @@ pub(super) fn section(data: &ReportData) -> Markup {
     html! {
         h2 { "Matrix" }
         p.legend {
-            "✓ up to date · ~ outdated · + mandatory, not installed · ? not in the vault · ✗ could not be compared · · not installed"
+            "✓ up to date · ~ differs from the vault · + mandatory, not installed · ? not in the vault · ✗ could not be compared · · not installed"
         }
         div.scroll {
             table.matrix {
@@ -83,7 +83,7 @@ fn cell(data: &ReportData, name: &str, project: usize, card: Option<usize>) -> M
     html! {
         td class=(class) title=(title) {
             @match (found, card) {
-                (Some(Cell::Outdated(_)), Some(number)) => {
+                (Some(Cell::Differs(_)), Some(number)) => {
                     a href={ "#d-" (number) "-" (project) } { (glyph) }
                 }
                 (Some(_), Some(number)) => { a href={ "#skill-" (number) } { (glyph) } }

@@ -24,8 +24,8 @@ fn the_pane_has_three_views_and_keeps_the_open_one_while_the_cursor_moves() {
         affected.contains("[Affected 2]  Others 2  All 4"),
         "{affected}"
     );
-    assert!(affected.contains("one  outdated"), "{affected}");
-    assert!(affected.contains("two  outdated"), "{affected}");
+    assert!(affected.contains("one  differs"), "{affected}");
+    assert!(affected.contains("two  differs"), "{affected}");
     assert!(
         !affected.contains("nested/five"),
         "up to date projects are in the other view:\n{affected}"
@@ -38,7 +38,7 @@ fn the_pane_has_three_views_and_keeps_the_open_one_while_the_cursor_moves() {
         others.contains("nested/five"),
         "the path is below the scan root:\n{others}"
     );
-    assert!(!others.contains("outdated"), "{others}");
+    assert!(!others.contains("differs"), "{others}");
 
     ui.code(Code::Tab);
     let all = ui.screen();

@@ -58,7 +58,7 @@ fn report_writes_one_html_file_and_names_it() {
     for needle in ["coding", "astro", "tmux", "local-only", "projects/one"] {
         assert!(html.contains(needle), "{needle} is in the report");
     }
-    assert!(html.contains("-coding v1"), "the diff of the outdated copy");
+    assert!(html.contains("-coding v1"), "the diff of the differs copy");
     assert!(!html.contains("http://") && !html.contains("https://"));
 }
 

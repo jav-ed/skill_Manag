@@ -15,13 +15,13 @@ fn status_names_what_differs_in_each_project_and_exits_one() {
         .assert()
         .code(1)
         .stdout(contains("one"))
-        .stdout(contains("outdated (1 file changed)"))
-        .stdout(contains("outdated (1 file added, 1 file changed)"))
+        .stdout(contains("differs (1 file changed)"))
+        .stdout(contains("differs (1 file added, 1 file changed)"))
         .stdout(contains("mandatory, not installed"))
         .stdout(contains("local-only"))
         .stdout(contains("not in the vault"))
         .stdout(contains(
-            "3 projects: 0 in sync, 3 differ (3 skill folders outdated, 4 mandatory missing)",
+            "3 projects: 0 in sync, 3 differ (3 skill folders differ, 4 mandatory missing)",
         ));
 }
 
@@ -34,7 +34,7 @@ fn the_json_document_has_one_row_per_project_and_a_summary() {
     let summary = &doc["summary"];
     assert_eq!(summary["projects"], 3);
     assert_eq!(summary["drift"], 3);
-    assert_eq!(summary["outdated_skills"], 3);
+    assert_eq!(summary["differing_skills"], 3);
     assert_eq!(summary["missing_mandatory"], 4);
     assert_eq!(summary["not_in_vault"], 1);
     assert_eq!(summary["failed"], 0);
@@ -46,7 +46,7 @@ fn the_json_document_has_one_row_per_project_and_a_summary() {
         .unwrap();
     assert_eq!(one["status"], "drift");
     assert_eq!(one["not_in_vault"][0], "local-only");
-    let astro = one["outdated"]
+    let astro = one["differs"]
         .as_array()
         .unwrap()
         .iter()
@@ -73,7 +73,7 @@ fn after_sync_and_push_everything_is_in_sync_and_the_exit_is_zero() {
         .assert()
         .success()
         .stdout(contains("3 projects: 3 in sync"))
-        .stdout(contains("outdated").not());
+        .stdout(contains("differs").not());
     skillmirror(&world)
         .args(["status", "--all"])
         .assert()

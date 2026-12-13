@@ -27,7 +27,7 @@ fn states(detail: &SkillDetail) -> Vec<(String, &SkillState)> {
 }
 
 #[test]
-fn a_vault_skill_shows_its_group_files_and_where_it_is_outdated() {
+fn a_vault_skill_shows_its_group_files_and_where_it_differs() {
     let (_tree, ws) = world("tmux");
     let info = detail(&ws, "astro").unwrap();
 
@@ -38,9 +38,9 @@ fn a_vault_skill_shows_its_group_files_and_where_it_is_outdated() {
     let found = states(&info);
     assert_eq!(found.len(), 1, "only project b has astro: {found:?}");
     assert_eq!(found[0].0, "b");
-    assert!(matches!(found[0].1, SkillState::Outdated(o) if o.added == 1 && o.changed == 1));
+    assert!(matches!(found[0].1, SkillState::Differs(o) if o.added == 1 && o.changed == 1));
     assert_eq!(info.total_projects, 4);
-    assert!(info.drifts(), "an outdated copy is drift");
+    assert!(info.drifts(), "an differs copy is drift");
 }
 
 #[test]

@@ -160,7 +160,7 @@ fn status_of_a_named_skill_lists_only_that_skill() {
     assert_eq!(report.projects.len(), 1, "only project b has astro");
     let b = &report.projects[0];
     assert!(b.project.ends_with("b"), "got {:?}", b.project);
-    assert_eq!(b.outdated.len(), 1);
+    assert_eq!(b.differs.len(), 1);
     assert!(b.up_to_date.is_empty() && b.not_in_vault.is_empty());
 }
 
