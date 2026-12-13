@@ -1,4 +1,7 @@
 
+# Build here, install on g12: `just g12 deploy` (Code/Just/g12.just).
+mod g12 'Code/Just/g12.just'
+
 default:
     @just --list
 
