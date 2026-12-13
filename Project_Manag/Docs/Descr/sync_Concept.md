@@ -6,7 +6,7 @@ How `skillmirror sync` works and what it intentionally does not do. The exact ru
 
 A project only receives updates for skills it already has. `sync` will inshallah never install a skill into a project that has not opted in.
 
-A project opts in by having a `.agents/skills/<name>/` folder. Once it is there, every later sync keeps it up to date from the vault. To stop receiving updates, delete the folder, or use `skillmirror delete`.
+A project opts in by having a `.agents/skills/<name>/` folder, and it records what it needs in its skill list (`skillmirror add` writes both). Once the folder is there, every later sync keeps it up to date from the vault. To stop receiving updates, use `skillmirror remove <name> --project <dir>`, which also takes the name out of the list. A fresh clone has only the list, and `skillmirror install` makes the folders.
 
 The vault is the source of truth for **content**. Each project controls its own **skill set**. Putting a skill into a project is a separate, explicit act: `add` (chosen skills, groups or profiles into an existing project), `init` (a new project) or `push` (the mandatory list, into every project that has a skills folder).
 

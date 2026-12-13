@@ -6,5 +6,5 @@ cd "$project"
 mkdir -p Project_Manag/Docs Scratch Repos
 printf '# doc_Start\n\nWhat this project is, and where to read next.\n' > Project_Manag/Docs/doc_Start.md
 touch .gitignore
-for line in 'Repos/' 'Scratch/'; do grep -qxF "$line" .gitignore || echo "$line" >> .gitignore; done
+for line in 'Repos/' 'Scratch/' '.agents/skills/*' '.claude/'; do grep -qxF "$line" .gitignore || echo "$line" >> .gitignore; done
 echo "  created: Project_Manag/Docs/doc_Start.md, Scratch/, Repos/, .gitignore"
