@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use crate::Hint;
 use crate::manifest;
 use crate::ops::{
-    BridgeState, ListIssue, Scope, Workspace, check_list, installed, plan_bridges, plan_push,
-    plan_sync,
+    BridgeState, ListIssue, ListIssueKind, Scope, Workspace, check_list, installed, plan_bridges,
+    plan_push, plan_sync,
 };
 use crate::plan::{ChangeKind, PlanError, PlanKind, SkillPlan};
 use crate::scan::ScanReport;
@@ -77,6 +77,15 @@ impl ProjectStatus {
         self.project_problems.clear();
         self.list_issues.clear();
         self.list_error = None;
+    }
+
+    /// A mandatory skill that is not installed is already a line of its own (`mandatory, not installed`),
+    /// so the same skill is not told a second time as `missing` from the skill list. `check` keeps both
+    /// facts in its own report; `status` says each thing once.
+    fn drop_list_issues_already_told(&mut self) {
+        let told = &self.missing_mandatory;
+        self.list_issues
+            .retain(|i| !(i.kind == ListIssueKind::Missing && told.contains(&i.name)));
     }
 
     fn is_empty(&self) -> bool {
@@ -184,6 +193,7 @@ pub fn status(workspace: &Workspace, report: &ScanReport) -> Result<StatusReport
     let rel = workspace.settings.manifest_path();
     for status in &mut projects {
         read_list(workspace, &rel, status);
+        status.drop_list_issues_already_told();
     }
     for status in &mut projects {
         status.missing_bridges.sort();
