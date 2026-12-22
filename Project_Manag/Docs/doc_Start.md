@@ -13,6 +13,7 @@ Entry point(s): `Cargo.toml` in the repo root, then `Crates/Core/src/lib.rs` (en
 - [Setup](Setup/linker_Setup.md): what a Rust build costs and how to keep it small, the vault path on this machine, the sandbox world for trying the tool by hand (`just world`), the manifest of external reference clones in `/Repos/`, and the `just scratch-clean` command for the disposable `/Scratch/` folder.
 - [Decisions](Decisions/linker_Decisions.md): why the project is built the way it is, starting with the Rust rewrite: name, workspace layout, chosen and rejected crates, feature scope, licence consequences, phase plan and rulings still open; and the side-by-side diff page. Open it before adding a dependency or changing the architecture.
 - [Investigation](Investigation/linker_Investigation.md): dated research with measurements behind those decisions: library comparisons for the engine, CLI, TUI and web view, prior art among skill managers, naming and distribution, and the diff widgets and crates. Open it to re-check a number or a licence.
+- [Pictures](Brand/pictures.md): the GitHub social preview and the README opening: what they show and how to draw them again.
 - [README](../../README.md): user-facing install steps, commands and config.
 
 ## Live work

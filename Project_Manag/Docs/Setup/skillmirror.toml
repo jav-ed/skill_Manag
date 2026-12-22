@@ -2,6 +2,6 @@
 # The vault's mandatory skills come on their own and are not listed. `add`, `remove` and `init` edit this file.
 profiles = []
 groups = []
-skills = ["codex-worker", "muslim-voice", "playwright-cli", "tmux", "web-dev"]
+skills = ["codex-worker", "muslim-voice", "playwright-cli", "tmux", "web-dev", "open-source"]
 # Skills that exist only in this project. They stay in git and are not fetched, replaced or removed.
 local = []
