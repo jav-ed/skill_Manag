@@ -11,8 +11,8 @@
 #   instead of a silent source build.
 # - Swatinem/rust-cache is LGPL-3.0 but is only run as a CI action, never linked or shipped.
 #
-# Not here yet: release job (cargo-dist generates its own release.yml later), the Go-oracle
-# parity job, and the frozen-Go-tree guard.
+# Releases have their own workflow, release.yml.
+# Not here yet: the Go-oracle parity job and the frozen-Go-tree guard.
 name: ci
 
 on:

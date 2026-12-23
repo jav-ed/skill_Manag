@@ -35,16 +35,27 @@ projects/
 
 ## Install
 
-You need Linux, Git and Rust 1.89 or newer.
+For Linux on x86_64 (glibc 2.35 or newer, such as Ubuntu 22.04 or Debian 12), with Git:
+
+```bash
+V=0.1.0
+curl -fLO https://github.com/jav-ed/skill_Manag/releases/download/v$V/skillmirror-$V-linux-x86_64.tar.gz
+tar -xzf skillmirror-$V-linux-x86_64.tar.gz
+install -Dm755 skillmirror-$V-linux-x86_64/skillmirror ~/.local/bin/skillmirror
+skillmirror --version
+```
+
+If the shell does not find it, put `~/.local/bin` on your `PATH`. Checksums and other versions are on the [releases page](https://github.com/jav-ed/skill_Manag/releases).
+
+Or build it yourself, with Rust 1.89 or newer. It takes a minute or two:
 
 ```bash
 git clone https://github.com/jav-ed/skill_Manag.git
 cd skill_Manag
 cargo install --path Crates/Cli --locked
-skillmirror doctor
 ```
 
-The build takes a minute or two. Then start with a vault and your first skill:
+Then start with a vault and your first skill:
 
 ```bash
 skillmirror vault init ~/skills --root ~/projects

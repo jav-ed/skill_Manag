@@ -102,6 +102,10 @@ install-web:
     cargo install --path Crates/Cli --locked --features web
     @echo "Tab completion is a separate one-time step: see 'Tab completion' in the README (one line in your shell startup file)."
 
+# Build and pack the download of a version, such as `just package v0.1.0` (the release workflow runs this too).
+package tag:
+    bash Code/Release/package_Release.sh {{tag}}
+
 # The local gate before a commit: format, lint, tests, file size and the core-without-tokio rule.
 check: fmt-check clippy test loc-gate check-deps check-features
 
